@@ -461,14 +461,22 @@ Settings:
       Tooltip: Most default viewing modes are only applied at the start of each watch session. Changes made during the session persist until it ends. Always-on viewing modes are applied whenever you switch to a new video, regardless of any viewing mode changes made when viewing the previous video.
     Scroll Volume Over Video Player: Scroll Volume Over Video Player
     Skip Silence: Skip silence (experimental)
-    Silence Instant: Jump over pre-analyzed silence
+    Silence Instant: Jump to the end of detected silence when available
     Silence Graph:
+      Played: Played
+      Track: Live only · Audio track unknown
+      Format: Live only · Unsupported codec
+      Worker: Live only · Worker unavailable
+      Limit: Live only · Analysis limit
+      Timing: Live only · Timestamp mismatch
+      Decode: Live only · Decode failed
+      Buffer: Live only · No upcoming frames
       Quiet: Below threshold
       Retry: Audio read failed · Retrying (S06)
       Waiting: Waiting for audio data
       Paused: Play the video to measure audio
       Muted: Unmute for live analysis
-      Realtime: Live measurement · No preview
+      Realtime: Live only · No audio segments
       Level: Level
       Threshold: Threshold
       Now: Now

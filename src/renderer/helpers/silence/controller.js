@@ -148,20 +148,29 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     const codec = stream?.codecs?.toLowerCase()
     const aac = mime === 'audio/mp4' && codec === 'mp4a.40.2'
     const opus = mime === 'audio/webm' && codec === 'opus'
-    if (!data?.byteLength || data.byteLength > 2097152 || pending >= 4 ||
-        stream?.type !== 'audio' || (!aac && !opus) || !segment || segment.getEndTime() - segment.getStartTime() > 60) {
+    if (stream?.type !== 'audio' || !segment || !data?.byteLength) {
+      return
+    }
+    if (!aac && !opus) {
+      timeline.status('format')
+      return
+    }
+    if (data.byteLength > 2097152 || pending >= 4 || segment.getEndTime() - segment.getStartTime() > 60) {
+      timeline.status('limit')
       return
     }
     try {
       if (!worker) {
         worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
         worker.onerror = () => {
+          timeline.status('worker')
           worker?.terminate()
           worker = null
           pending = 0
         }
         worker.onmessage = ({ data }) => {
           pending--
+          timeline.status(data.decoded ? 'buffer' : (data.reason ?? 'decode'))
           if (data.decoded) {
             timeline.addSegment(data)
           }
@@ -182,6 +191,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
       }, [buffer])
       pending++
     } catch {
+      timeline.status('worker')
       // Leave the live meter running when a segment cannot be transferred.
     }
   }

@@ -21,16 +21,7 @@
           :key="index"
           :d="path"
           :stroke="colors[index]"
-          :stroke-width="index === 0 ? 2 : 4"
-        />
-        <rect
-          v-for="(mark, index) in actions"
-          :key="mark.kind + index"
-          :x="mark.x"
-          y="200"
-          :width="mark.width"
-          height="16"
-          :fill="mark.kind === 'jump' ? '#f69358' : '#bc9bff'"
+          stroke-width="10"
         />
       </svg>
       <i
@@ -64,14 +55,13 @@
     </div>
     <div class="legend">
       <span class="jump">{{ t('Settings.Player Settings.Silence Graph.Skipped') }}{{ jump }}</span>
-      <span class="fast">{{ t('Settings.Player Settings.Silence Graph.Faster') }}</span>
-      <span class="missing">{{ t('Settings.Player Settings.Silence Graph.Missing') }}</span>
+      <span class="played">{{ t('Settings.Player Settings.Silence Graph.Played') }}</span>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
@@ -81,33 +71,39 @@ const props = defineProps({
 })
 const { t } = useI18n()
 const seconds = computed(() => t('Settings.Player Settings.Silence Graph.Seconds'))
-const colors = ['#374658', '#85b7e6', '#65e2c1']
+const colors = ['#1677ff', '#949eab']
 const bars = shallowRef([])
-const actions = shallowRef([])
 const level = ref('—')
 const notice = ref(t('Settings.Player Settings.Silence Graph.Waiting'))
 const jump = ref('')
 const quietMs = ref(null)
 let timer
 
+const reasons = computed(() => ({
+  track: t('Settings.Player Settings.Silence Graph.Track'),
+  format: t('Settings.Player Settings.Silence Graph.Format'),
+  worker: t('Settings.Player Settings.Silence Graph.Worker'),
+  limit: t('Settings.Player Settings.Silence Graph.Limit'),
+  timing: t('Settings.Player Settings.Silence Graph.Timing'),
+  decode: t('Settings.Player Settings.Silence Graph.Decode'),
+  buffer: t('Settings.Player Settings.Silence Graph.Buffer')
+}))
+
 function draw() {
   const frame = props.readTimeline()
   quietMs.value = frame.quietMs
-  const current = frame.levels[75] ?? frame.levels.slice(72, 75).reverse().find(value => value != null)
+  const current = frame.current
   level.value = current == null ? '—' : (current === -Infinity ? '−∞' : current.toFixed(1)) + ' dBFS'
   jump.value = frame.jump ? ' · ' + (frame.jump.end - frame.jump.start).toFixed(2) + ' ' + seconds.value : ''
-  const paths = ['', '', '']
+  const paths = ['', '']
   frame.levels.forEach((db, i) => {
-    const group = db == null ? 0 : db < props.threshold ? 1 : 2
-    const top = db == null ? 0 : Math.round(Math.min(193, Math.max(0, -db * 2.5)))
-    paths[group] += 'M' + (i * 6 + 3) + ' ' + top + 'V199'
+    if (db == null) {
+      return
+    }
+    const top = Math.round(Math.min(181, Math.max(0, -db * 2.5)))
+    paths[frame.skipped.has(i) ? 1 : 0] += 'M' + (i * 15 + 7.5) + ' ' + top + 'V199'
   })
   bars.value = paths
-  actions.value = frame.marks.map(mark => {
-    const x = Math.max(0, (mark.start - frame.now + 3) * 150)
-    const right = Math.min(450, (mark.end - frame.now + 3) * 150)
-    return { x, width: Math.max(0, right - x), kind: mark.kind }
-  })
   notice.value = ''
   if (current == null) {
     if (frame.paused) {
@@ -117,8 +113,8 @@ function draw() {
     } else {
       notice.value = t('Settings.Player Settings.Silence Graph.Waiting')
     }
-  } else if (!frame.levels.slice(76).some(value => value != null)) {
-    notice.value = t('Settings.Player Settings.Silence Graph.Realtime')
+  } else if (!frame.levels.some((value, index) => index >= 30 && value != null)) {
+    notice.value = reasons.value[frame.preview] ?? t('Settings.Player Settings.Silence Graph.Realtime')
   }
 }
 
@@ -133,7 +129,6 @@ function refresh() {
   } catch (error) {
     level.value = '—'
     bars.value = []
-    actions.value = []
     jump.value = ''
     notice.value = t('Settings.Player Settings.Silence Graph.Retry')
     if (!reported) {
@@ -143,7 +138,6 @@ function refresh() {
   }
 }
 
-watch(() => props.threshold, refresh)
 onMounted(() => {
   timer = setInterval(refresh, 100)
   refresh()

@@ -2845,7 +2845,7 @@ onMounted(async () => {
     player.addEventListener(name, resetAudioId)
   }
   configureSilenceSkip()
-  if (props.format === 'dash') {
+  if (props.format === 'dash' || props.format === 'audio') {
     player.getNetworkingEngine().registerResponseFilter((type, response, context) => {
       if (type === RequestType.SEGMENT && !isLive.value) {
         const { stream, segment } = context ?? {}

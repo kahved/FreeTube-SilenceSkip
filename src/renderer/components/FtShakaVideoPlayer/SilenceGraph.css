@@ -59,7 +59,7 @@
   flex: 1;
   min-inline-size: 0;
   block-size: 7px;
-  accent-color: #bc9bff;
+  accent-color: #1677ff;
 }
 
 .legend span::before {
@@ -72,15 +72,11 @@
 }
 
 .jump::before {
-  background: #f69358;
+  background: #949eab;
 }
 
-.fast::before {
-  background: #bc9bff;
-}
-
-.missing::before {
-  background: repeating-linear-gradient(90deg, #526172 0 2px, #141a22 2px 3px);
+.played::before {
+  background: #1677ff;
 }
 
 .levelPlot svg {

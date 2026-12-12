@@ -407,14 +407,22 @@ Settings:
     Display Play Button In Video Player: Video Oynatıcıda Oynatma Düğmesini Göster
     Fast-Forward / Rewind Interval: Hızlı İleri / Geri Sarma Aralığı
     Skip Silence: Sessizlikleri atla (deneysel)
-    Silence Instant: Önceden algılanan sessizlikleri doğrudan atla
+    Silence Instant: Sonu bilinen sessizlikleri doğrudan atla
     Silence Graph:
+      Played: Oynatıldı
+      Track: Anlık · Ses kanalı bilinmiyor
+      Format: Anlık · Ses biçimi desteklenmiyor
+      Worker: Anlık · Analiz başlatılamadı
+      Limit: Anlık · Analiz sınırı
+      Timing: Anlık · Zaman bilgisi uyuşmuyor
+      Decode: Anlık · Ses çözülemedi
+      Buffer: Anlık · İleriye ait örnek yok
       Quiet: Eşik altında
       Retry: Ses okunamadı · Yeniden deneniyor (S06)
       Waiting: Ses verisi bekleniyor
       Paused: Ölçüm için videoyu oynatın
       Muted: Canlı ölçüm için sesi açın
-      Realtime: Anlık ölçüm · Ön analiz yok
+      Realtime: Anlık · Ses parçası gelmedi
       Level: Ses
       Threshold: Eşik
       Now: Şimdi
