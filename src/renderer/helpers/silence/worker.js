@@ -3,16 +3,19 @@ import { meanPower, opusPackets } from './detector.js'
 
 async function analyze({ buffer, channels, start, end, offset, aac, rate }) {
   const frames = []
+  let samples
   const decoder = new AudioDecoder({
     output(frame) {
       try {
-        const planes = []
-        for (let planeIndex = 0; planeIndex < frame.numberOfChannels; planeIndex++) {
-          const samples = new Float32Array(frame.numberOfFrames)
-          frame.copyTo(samples, { planeIndex, format: 'f32-planar' })
-          planes.push(samples)
+        if (samples?.length !== frame.numberOfFrames) {
+          samples = new Float32Array(frame.numberOfFrames)
         }
-        frames.push([frame.timestamp / 1e6, frame.numberOfFrames / frame.sampleRate, Math.max(...planes.map(meanPower))])
+        let power = 0
+        for (let planeIndex = 0; planeIndex < frame.numberOfChannels; planeIndex++) {
+          frame.copyTo(samples, { planeIndex, format: 'f32-planar' })
+          power = Math.max(power, meanPower(samples))
+        }
+        frames.push([frame.timestamp / 1e6, frame.numberOfFrames / frame.sampleRate, power])
       } finally {
         frame.close()
       }

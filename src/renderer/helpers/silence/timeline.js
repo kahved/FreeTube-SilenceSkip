@@ -4,6 +4,7 @@ export function createTimeline() {
   // A fixed ring also covers three seconds at 0.25x playback.
   const live = new Array(640)
   let cursor = 0
+  let unorderedUntil = 0
   let quietMs = null
   function progress(ms) {
     quietMs = ms
@@ -19,6 +20,10 @@ export function createTimeline() {
   }
 
   function record(time, power, id) {
+    // After a backward seek, preserve v7 history until the ring wraps.
+    if (cursor && live[(cursor - 1) % live.length].time > time) {
+      unorderedUntil = cursor + live.length
+    }
     const slot = cursor++ % live.length
     const sample = live[slot] ??= {}
     sample.time = time
@@ -53,11 +58,10 @@ export function createTimeline() {
       if (start >= until || end <= from || !Number.isFinite(power)) {
         return
       }
-      const db = 10 * Math.log10(power)
       const first = Math.max(0, Math.floor((start - from) * 25 + 1e-6))
       const limit = Math.min(150, Math.ceil((end - from) * 25 - 1e-6))
       for (let i = first; i < limit; i++) {
-        levels[i] = Math.max(levels[i] ?? -Infinity, db)
+        levels[i] = Math.max(levels[i] ?? 0, power)
       }
     }
     for (const segment of segments) {
@@ -68,10 +72,18 @@ export function createTimeline() {
         write(time, time + duration, power)
       }
     }
-    for (let i = 0; i < Math.min(cursor, live.length); i++) {
-      const sample = live[i]
+    for (let i = cursor - 1; i >= Math.max(0, cursor - live.length); i--) {
+      const sample = live[i % live.length]
+      if (cursor >= unorderedUntil && sample.time <= from) {
+        break
+      }
       if (sample.id === id && sample.time <= now) {
         write(sample.time - 0.02, sample.time, sample.power)
+      }
+    }
+    for (let i = 0; i < levels.length; i++) {
+      if (levels[i] != null) {
+        levels[i] = 10 * Math.log10(levels[i])
       }
     }
     const marks = actions.filter(a => a.id === id && a.start < now && a.end > from)
