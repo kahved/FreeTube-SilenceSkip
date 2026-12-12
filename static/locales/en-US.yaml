@@ -462,6 +462,14 @@ Settings:
     Scroll Volume Over Video Player: Scroll Volume Over Video Player
     Skip Silence: Skip silence (experimental)
     Silence Instant: Jump over pre-analyzed silence
+    Silence Graph:
+      Level: Level
+      Threshold: Threshold
+      Now: Now
+      Skipped: Skipped
+      Faster: Faster
+      Missing: No data
+      Seconds: s
     Silence Threshold: Silence threshold
     Silence Duration: Minimum silence duration
     Silence Speed: Playback speed during silence

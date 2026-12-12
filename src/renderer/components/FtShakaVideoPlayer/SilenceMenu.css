@@ -19,7 +19,7 @@
   inset-inline-end: 10px;
   inset-block-end: 62px;
   box-sizing: border-box;
-  inline-size: min(320px, calc(100% - 20px));
+  inline-size: min(360px, calc(100% - 20px));
   max-block-size: calc(100% - 74px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -53,7 +53,7 @@
 
 .setting {
   display: block;
-  margin-block: 12px;
+  margin-block: 8px;
 }
 
 .silenceMenu input {
@@ -76,4 +76,10 @@
   color: #6ce7c3;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.tall :deep(.soundGraph) {
+  position: sticky;
+  inset-block-start: -14px;
+  z-index: 1;
 }

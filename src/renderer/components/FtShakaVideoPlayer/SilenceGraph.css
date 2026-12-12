@@ -1,0 +1,73 @@
+.soundGraph {
+  background: #16191f;
+  padding-block: 5px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  margin-block-end: 12px;
+}
+
+.readouts,
+.legend {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.readouts b {
+  color: #65e2c1;
+}
+
+.readouts span:last-child b {
+  color: #ffd36b;
+}
+
+.soundGraph canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 78px;
+  border-radius: 4px;
+  margin-block: 6px 2px;
+}
+
+.scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  color: #b5c1cf;
+  margin-block-end: 6px;
+}
+
+.scale span:nth-child(2),
+.scale span:nth-child(3) {
+  position: absolute;
+  inset-inline-start: 33.333%;
+  transform: translateX(-50%);
+  color: #fff;
+}
+
+.scale span:nth-child(3) {
+  inset-inline-start: 66.666%;
+  color: inherit;
+}
+
+.legend span::before {
+  content: '';
+  display: inline-block;
+  inline-size: 9px;
+  block-size: 9px;
+  margin-inline-end: 4px;
+  border-radius: 2px;
+}
+
+.jump::before {
+  background: #f69358;
+}
+
+.fast::before {
+  background: #bc9bff;
+}
+
+.missing::before {
+  background: repeating-linear-gradient(90deg, #526172 0 2px, #141a22 2px 3px);
+}

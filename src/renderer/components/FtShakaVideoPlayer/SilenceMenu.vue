@@ -29,6 +29,7 @@
   <section
     v-if="open"
     ref="panel"
+    :class="{ tall: tallPanel }"
     class="silenceMenu"
     :aria-label="title"
     @keydown.stop="handleKey"
@@ -36,6 +37,10 @@
     @dblclick.stop
     @wheel.stop
   >
+    <SilenceGraph
+      :read-timeline="readTimeline"
+      :threshold="values.Threshold"
+    />
     <label class="mainToggle">
       {{ title }}
       <input
@@ -77,13 +82,22 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import SilenceGraph from './SilenceGraph.vue'
 import store from '../../store/index'
 
-const props = defineProps({ host: { type: HTMLElement, required: true } })
+const props = defineProps({
+  host: { type: HTMLElement, required: true },
+  readTimeline: { type: Function, required: true }
+})
+const emit = defineEmits(['visibility'])
 const { t } = useI18n()
 const title = computed(() => t('Settings.Player Settings.Skip Silence'))
 const open = ref(false)
 const panel = useTemplateRef('panel')
+const tallPanel = ref(false)
+const panelObserver = new ResizeObserver(([entry]) => {
+  tallPanel.value = entry.contentRect.height > 255
+})
 const trigger = useTemplateRef('trigger')
 const enable = useTemplateRef('enable')
 const values = reactive({})
@@ -94,7 +108,9 @@ const fields = computed(() => [
 ])
 
 function close() {
+  panelObserver.disconnect()
   open.value = false
+  emit('visibility', false)
   document.removeEventListener('pointerdown', outside, true)
   document.removeEventListener('focusin', outside, true)
 }
@@ -122,9 +138,15 @@ function toggle() {
     values[key] = store.getters['getSilence' + key]
   }
   open.value = true
+  emit('visibility', true)
   document.addEventListener('pointerdown', outside, true)
   document.addEventListener('focusin', outside, true)
-  nextTick(() => enable.value?.focus({ preventScroll: true }))
+  nextTick(() => {
+    if (panel.value) {
+      panelObserver.observe(panel.value)
+      enable.value?.focus({ preventScroll: true })
+    }
+  })
 }
 
 onBeforeUnmount(close)

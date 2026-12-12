@@ -10,6 +10,8 @@
     <SilenceMenu
       v-if="silenceHost && !isLive"
       :host="silenceHost"
+      :read-timeline="readTimeline"
+      @visibility="silencePreview = $event"
     />
     <span
       v-if="silenceSpeed"
@@ -137,6 +139,7 @@
 <script setup>
 import { FontAwesomeIcon, FontAwesomeLayers } from '@fortawesome/vue-fontawesome'
 import shaka from 'shaka-player'
+import { createTimeline } from '../../helpers/silence/timeline.js'
 import { createSilenceSkip } from '../../helpers/silence/controller.js'
 import SilenceMenu from './SilenceMenu.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
@@ -2735,25 +2738,51 @@ const showOfflineMessage = computed(() => {
 const initLoadWaitTimeToastAC = new AbortController()
 
 let silenceSkip
+const silencePreview = ref(false)
+const silenceTimeline = createTimeline()
+// Keep a bounded copy of recently buffered audio for opening the graph
+// mid-video. No decoding runs while both the menu and skipping are off.
+const recentAudio = []
+function activeAudioId() {
+  return player?.getVariantTracks().find(track => track.active)?.audioId
+}
+function readTimeline() {
+  return silenceTimeline.read(video.value?.currentTime ?? 0, activeAudioId())
+}
 const silenceSpeed = ref(null)
 function configureSilenceSkip() {
   silenceSkip?.stop()
   silenceSkip = null
-  if (!store.getters.getSkipSilence || !video.value || !player || isLive.value) {
+  if ((!store.getters.getSkipSilence && !silencePreview.value) || !video.value || !player || isLive.value) {
     return
   }
   silenceSkip = createSilenceSkip(video.value,
-    () => player.getVariantTracks().find(track => track.active)?.audioId,
+    activeAudioId,
     () => !isLive.value && canSeek(), {
+      enabled: store.getters.getSkipSilence,
       instant: store.getters.getSilenceInstant,
       threshold: store.getters.getSilenceThreshold,
       duration: store.getters.getSilenceDuration,
       speed: store.getters.getSilenceSpeed
-    }, speed => { silenceSpeed.value = speed })
+    }, speed => { silenceSpeed.value = speed }, silenceTimeline)
   silenceSkip.start()
+  const now = video.value.currentTime
+  for (const { data, stream, segment } of recentAudio) {
+    const start = segment.getStartTime()
+    if (segment.getEndTime() < now - 1 || silenceTimeline.segments.some(s => s.id === stream.id && s.start === start)) {
+      continue
+    }
+    silenceSkip.enqueue(data, stream, segment)
+  }
 }
-watch(() => [store.getters.getSkipSilence, store.getters.getSilenceInstant, store.getters.getSilenceThreshold,
-  store.getters.getSilenceDuration, store.getters.getSilenceSpeed], configureSilenceSkip)
+watch([
+  () => store.getters.getSkipSilence || silencePreview.value,
+  () => store.getters.getSkipSilence,
+  () => store.getters.getSilenceInstant,
+  () => store.getters.getSilenceThreshold,
+  () => store.getters.getSilenceDuration,
+  () => store.getters.getSilenceSpeed
+], configureSilenceSkip)
 
 onMounted(async () => {
   const videoElement = video.value
@@ -2811,8 +2840,15 @@ onMounted(async () => {
   configureSilenceSkip()
   if (props.format === 'dash') {
     player.getNetworkingEngine().registerResponseFilter((type, response, context) => {
-      if (type === RequestType.SEGMENT && store.getters.getSkipSilence && !isLive.value) {
-        silenceSkip?.enqueue(response.data, context?.stream, context?.segment)
+      if (type === RequestType.SEGMENT && !isLive.value) {
+        const { stream, segment } = context ?? {}
+        if (stream?.type === 'audio' && segment && response.data?.byteLength <= 1048576) {
+          recentAudio.push({ data: response.data.slice(0), stream, segment })
+          if (recentAudio.length > 4) {
+            recentAudio.shift()
+          }
+        }
+        silenceSkip?.enqueue(response.data, stream, segment)
       }
     })
   }

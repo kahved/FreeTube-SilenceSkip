@@ -1,8 +1,8 @@
-import { createDetector, opusPackets } from './detector.js'
+import { aacConfig, aacPackets } from './aac.js'
+import { meanPower, opusPackets } from './detector.js'
 
-async function analyze({ buffer, channels, start, end, offset, settings }) {
-  const ranges = []
-  const detector = createDetector(ranges, settings)
+async function analyze({ buffer, channels, start, end, offset, aac, rate }) {
+  const frames = []
   const decoder = new AudioDecoder({
     output(frame) {
       try {
@@ -12,7 +12,7 @@ async function analyze({ buffer, channels, start, end, offset, settings }) {
           frame.copyTo(samples, { planeIndex, format: 'f32-planar' })
           planes.push(samples)
         }
-        detector.feed(frame.timestamp / 1e6, frame.numberOfFrames / frame.sampleRate, planes)
+        frames.push([frame.timestamp / 1e6, frame.numberOfFrames / frame.sampleRate, Math.max(...planes.map(meanPower))])
       } finally {
         frame.close()
       }
@@ -22,18 +22,18 @@ async function analyze({ buffer, channels, start, end, offset, settings }) {
     }
   })
   try {
-    decoder.configure({ codec: 'opus', sampleRate: 48000, numberOfChannels: channels })
+    decoder.configure(aac ? aacConfig(rate, channels) : { codec: 'opus', sampleRate: 48000, numberOfChannels: channels })
     let count = 0
-    for (const { ms, data } of opusPackets(buffer)) {
-      const time = ms / 1000 + offset
+    const packets = aac ? aacPackets(buffer, rate) : opusPackets(buffer)
+    for (const { ms, data } of packets) {
+      const time = ms / 1000 + (aac ? start : offset)
       if (++count > 3000 || time < start - 0.1 || time > end + 0.1) {
         return { ranges: [] }
       }
       decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp: Math.round(time * 1e6), data }))
     }
     await decoder.flush()
-    detector.flush()
-    return { ranges, decoded: count > 0 }
+    return { frames, decoded: frames.length > 0 }
   } finally {
     if (decoder.state !== 'closed') {
       decoder.close()

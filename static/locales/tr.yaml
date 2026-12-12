@@ -408,6 +408,14 @@ Settings:
     Fast-Forward / Rewind Interval: Hızlı İleri / Geri Sarma Aralığı
     Skip Silence: Sessizlikleri atla (deneysel)
     Silence Instant: Önceden algılanan sessizlikleri doğrudan atla
+    Silence Graph:
+      Level: Ses
+      Threshold: Eşik
+      Now: Şimdi
+      Skipped: Atlandı
+      Faster: Hızlandı
+      Missing: Veri yok
+      Seconds: sn
     Silence Threshold: Sessizlik eşiği
     Silence Duration: Minimum sessizlik süresi
     Silence Speed: Sessizlikte oynatma hızı

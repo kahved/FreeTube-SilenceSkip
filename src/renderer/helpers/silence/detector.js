@@ -1,9 +1,9 @@
-export function isQuiet(samples, limit) {
+export function meanPower(samples) {
   let energy = 0
   for (const sample of samples) {
     energy += sample * sample
   }
-  return energy < samples.length * limit
+  return energy / samples.length
 }
 
 // Times are in seconds. Never join gaps across missing packets or segments.
@@ -19,19 +19,20 @@ export function createDetector(ranges, { threshold = -40, duration = 500 } = {})
     start = undefined
   }
   function feed(time, duration, channels) {
+    feedPower(time, duration, Math.max(...channels.map(meanPower)))
+  }
+  function feedPower(time, duration, power) {
     if (Math.abs(time - end) > 0.002) {
       flush()
     }
-    for (const samples of channels) {
-      if (!isQuiet(samples, limit)) {
-        flush()
-        return
-      }
+    if (!(power < limit)) {
+      flush()
+      return
     }
     start ??= time
     end = time + duration
   }
-  return { feed, flush }
+  return { feed, feedPower, flush }
 }
 
 // Read bounded EBML elements. Only standalone WebM audio clusters with

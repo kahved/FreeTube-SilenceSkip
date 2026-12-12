@@ -1,5 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createTimeline } from '../src/renderer/helpers/silence/timeline.js'
+import { aacPackets, aacConfig } from '../src/renderer/helpers/silence/aac.js'
 import { createSilenceSkip } from '../src/renderer/helpers/silence/controller.js'
 import { createDetector, opusPackets } from '../src/renderer/helpers/silence/detector.js'
 
@@ -118,4 +120,42 @@ test('uses configured dBFS threshold, RMS and minimum duration', () => {
   assert.equal(run(-35, 300), 1)
   assert.equal(run(-45, 300), 0)
   assert.equal(run(-35, 350), 0)
+})
+
+test('plots exactly one second behind and two ahead, keeping unknown levels separate from silence', () => {
+  const timeline = createTimeline()
+  timeline.addSegment({
+    id: 3,
+    start: 0,
+    end: 10,
+    frames: [[1, 0.02, 0.01], [2, 0.02, 0], [3.98, 0.02, 1], [4, 0.02, 0.1]]
+  })
+  const { levels } = timeline.read(2, 3)
+  assert.equal(levels.length, 150)
+  assert.equal(levels[0], -20)
+  assert.equal(levels[50], -Infinity)
+  assert.equal(levels[100], null)
+  assert.equal(levels[149], 0)
+  assert.ok(timeline.read(2, 4).levels.every(value => value === null))
+})
+
+test('separates speed changes, confirmed jumps and unobserved future audio', () => {
+  const timeline = createTimeline()
+  timeline.record(3, 0.001, 1)
+  timeline.mark(1, 1.1, 'fast', 1)
+  timeline.mark(1.1, 1.3, 'fast', 1)
+  timeline.mark(1.4, 2, 'jump', 1)
+  const frame = timeline.read(2, 1)
+  assert.equal(frame.marks.length, 2)
+  assert.equal(frame.marks[0].end, 1.3)
+  assert.equal(frame.jump.start, 1.4)
+  assert.equal(frame.levels[100], null)
+  assert.equal(timeline.read(3, 1).levels[49], -30)
+  assert.equal(timeline.read(6, 1).jump, null)
+})
+
+test('validates AAC configuration and rejects incomplete or unbounded fragments', () => {
+  assert.deepEqual(aacConfig(44100, 2).description, new Uint8Array([0x12, 0x10]))
+  assert.throws(() => aacConfig(0, 2))
+  assert.throws(() => Array.from(aacPackets(new ArrayBuffer(8), 48000)))
 })

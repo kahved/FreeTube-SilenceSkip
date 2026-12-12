@@ -1,4 +1,4 @@
-import { isQuiet } from './detector.js'
+import { meanPower } from './detector.js'
 
 // Observe only the audio track. Never replace the player's audio output.
 export function monitorAudio(video, settings, onSpeed) {
@@ -33,7 +33,7 @@ export function monitorAudio(video, settings, onSpeed) {
     video.playbackRate = boostedRate
   }
 
-  function sample() {
+  function sample(record) {
     if (!analyser) {
       stream = video.captureStream()
       const track = stream.getAudioTracks()[0]
@@ -54,7 +54,9 @@ export function monitorAudio(video, settings, onSpeed) {
       return
     }
     analyser.getFloatTimeDomainData(samples)
-    if (!isQuiet(samples, limit)) {
+    const power = meanPower(samples)
+    record(power)
+    if (settings.enabled === false || !(power < limit)) {
       heardAudio = true
       restore()
     } else if (heardAudio) {
