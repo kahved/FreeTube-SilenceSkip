@@ -463,6 +463,7 @@ Settings:
     Skip Silence: Skip silence (experimental)
     Silence Instant: Jump over pre-analyzed silence
     Silence Graph:
+      Quiet: Below threshold
       Retry: Audio read failed · Retrying (S06)
       Waiting: Waiting for audio data
       Paused: Play the video to measure audio

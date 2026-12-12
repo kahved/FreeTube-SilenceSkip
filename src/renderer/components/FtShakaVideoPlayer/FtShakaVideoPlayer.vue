@@ -2773,7 +2773,7 @@ function configureSilenceSkip() {
   const now = video.value.currentTime
   for (const { data, stream, segment } of recentAudio) {
     const start = segment.getStartTime()
-    if (segment.getEndTime() < now - 1 || silenceTimeline.segments.some(s => s.id === stream.id && s.start === start)) {
+    if (segment.getEndTime() < now - 3 || silenceTimeline.segments.some(s => s.id === stream.id && s.start === start)) {
       continue
     }
     silenceSkip.enqueue(data, stream, segment)

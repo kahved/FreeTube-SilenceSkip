@@ -409,6 +409,7 @@ Settings:
     Skip Silence: Sessizlikleri atla (deneysel)
     Silence Instant: Önceden algılanan sessizlikleri doğrudan atla
     Silence Graph:
+      Quiet: Eşik altında
       Retry: Ses okunamadı · Yeniden deneniyor (S06)
       Waiting: Ses verisi bekleniyor
       Paused: Ölçüm için videoyu oynatın

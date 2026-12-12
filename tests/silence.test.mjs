@@ -1,3 +1,4 @@
+import { createQuietTimer } from '../src/renderer/helpers/silence/monitor.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createTrackReader } from '../src/renderer/helpers/silence/track.js'
@@ -123,18 +124,18 @@ test('uses configured dBFS threshold, RMS and minimum duration', () => {
   assert.equal(run(-35, 350), 0)
 })
 
-test('plots exactly one second behind and two ahead, keeping unknown levels separate from silence', () => {
+test('plots exactly three seconds behind and three ahead, keeping unknown levels separate from silence', () => {
   const timeline = createTimeline()
   timeline.addSegment({
     id: 3,
     start: 0,
     end: 10,
-    frames: [[1, 0.02, 0.01], [2, 0.02, 0], [3.98, 0.02, 1], [4, 0.02, 0.1]]
+    frames: [[1, 0.02, 0.01], [4, 0.02, 0], [6.98, 0.02, 1], [7, 0.02, 0.1]]
   })
-  const { levels } = timeline.read(2, 3)
+  const { levels } = timeline.read(4, 3)
   assert.equal(levels.length, 150)
   assert.equal(levels[0], -20)
-  assert.equal(levels[50], -Infinity)
+  assert.equal(levels[75], -Infinity)
   assert.equal(levels[100], null)
   assert.equal(levels[149], 0)
   assert.ok(timeline.read(2, 4).levels.every(value => value === null))
@@ -151,7 +152,7 @@ test('separates speed changes, confirmed jumps and unobserved future audio', () 
   assert.equal(frame.marks[0].end, 1.3)
   assert.equal(frame.jump.start, 1.4)
   assert.equal(frame.levels[100], null)
-  assert.equal(timeline.read(3, 1).levels[49], -30)
+  assert.equal(timeline.read(3, 1).levels[74], -30)
   assert.equal(timeline.read(6, 1).jump, null)
 })
 
@@ -185,11 +186,45 @@ test('track metadata failure does not block live measurement or subsequent reads
   assert.equal(reader.read(), null)
   const timeline = createTimeline()
   timeline.record(1, 0.01, reader.read())
-  assert.equal(timeline.read(1, reader.read()).levels[49], -20)
+  assert.equal(timeline.read(1, reader.read()).levels[74], -20)
   assert.equal(calls, 1)
   now = 300
   assert.equal(reader.read(), 0)
   reader.invalidate()
   assert.equal(reader.read(), 0)
   assert.equal(calls, 3)
+})
+
+test('300 ms requires uninterrupted samples below -50 dBFS', () => {
+  const timer = createQuietTimer(-50, 300)
+  const above = 10 ** (-48.7 / 10)
+  const below = 10 ** (-54 / 10)
+  assert.equal(timer.update(0, above), 0)
+  for (let i = 0; i < 15; i++) {
+    assert.equal(timer.update(0.02 + i * 0.02, below), i * 20)
+  }
+  assert.equal(timer.update(0.319, below), 299)
+  assert.equal(timer.update(0.32, above), 0)
+  for (let i = 0; i <= 15; i++) {
+    assert.equal(timer.update(0.34 + i * 0.02, below), i * 20)
+  }
+  assert.equal(timer.update(0.66, below), 300)
+  assert.equal(timer.update(1, below), 0)
+  timer.reset()
+  assert.equal(timer.update(2, below), 0)
+})
+
+test('changes the minimum duration independently of the dB threshold', () => {
+  for (const duration of [150, 300, 500, 1500]) {
+    const timer = createQuietTimer(-50, duration)
+    timer.update(0, 0.1)
+    let first
+    for (let ms = 0; ms <= 1600; ms += 10) {
+      if (timer.update(1 + ms / 1000, 0) === duration) {
+        first = ms
+        break
+      }
+    }
+    assert.equal(first, duration)
+  }
 })

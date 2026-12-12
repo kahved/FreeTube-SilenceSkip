@@ -46,10 +46,21 @@
       {{ notice }}
     </div>
     <div class="scale">
-      <span>{{ '−1 ' + seconds }}</span>
+      <span>{{ '−3 ' + seconds }}</span>
       <span>{{ t('Settings.Player Settings.Silence Graph.Now') }}</span>
-      <span>{{ '+1 ' + seconds }}</span>
-      <span>{{ '+2 ' + seconds }}</span>
+      <span>{{ '+3 ' + seconds }}</span>
+    </div>
+    <div
+      v-if="quietMs != null"
+      class="quietTime"
+    >
+      <span>{{ t('Settings.Player Settings.Silence Graph.Quiet') }}</span>
+      <progress
+        :aria-label="t('Settings.Player Settings.Silence Graph.Quiet')"
+        :value="quietMs"
+        :max="duration"
+      />
+      <b>{{ quietMs + ' / ' + duration + ' ms' }}</b>
     </div>
     <div class="legend">
       <span class="jump">{{ t('Settings.Player Settings.Silence Graph.Skipped') }}{{ jump }}</span>
@@ -65,7 +76,8 @@ import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
   readTimeline: { type: Function, required: true },
-  threshold: { type: Number, required: true }
+  threshold: { type: Number, required: true },
+  duration: { type: Number, required: true }
 })
 const { t } = useI18n()
 const seconds = computed(() => t('Settings.Player Settings.Silence Graph.Seconds'))
@@ -75,11 +87,13 @@ const actions = shallowRef([])
 const level = ref('—')
 const notice = ref(t('Settings.Player Settings.Silence Graph.Waiting'))
 const jump = ref('')
+const quietMs = ref(null)
 let timer
 
 function draw() {
   const frame = props.readTimeline()
-  const current = frame.levels[50] ?? frame.levels.slice(44, 50).reverse().find(value => value != null)
+  quietMs.value = frame.quietMs
+  const current = frame.levels[75] ?? frame.levels.slice(72, 75).reverse().find(value => value != null)
   level.value = current == null ? '—' : (current === -Infinity ? '−∞' : current.toFixed(1)) + ' dBFS'
   jump.value = frame.jump ? ' · ' + (frame.jump.end - frame.jump.start).toFixed(2) + ' ' + seconds.value : ''
   const paths = ['', '', '']
@@ -90,8 +104,8 @@ function draw() {
   })
   bars.value = paths
   actions.value = frame.marks.map(mark => {
-    const x = Math.max(0, (mark.start - frame.now + 1) * 300)
-    const right = Math.min(300, (mark.end - frame.now + 1) * 300)
+    const x = Math.max(0, (mark.start - frame.now + 3) * 150)
+    const right = Math.min(450, (mark.end - frame.now + 3) * 150)
     return { x, width: Math.max(0, right - x), kind: mark.kind }
   })
   notice.value = ''
@@ -103,13 +117,16 @@ function draw() {
     } else {
       notice.value = t('Settings.Player Settings.Silence Graph.Waiting')
     }
-  } else if (!frame.levels.slice(51).some(value => value != null)) {
+  } else if (!frame.levels.slice(76).some(value => value != null)) {
     notice.value = t('Settings.Player Settings.Silence Graph.Realtime')
   }
 }
 
 let reported = false
 function refresh() {
+  if (document.hidden) {
+    return
+  }
   try {
     draw()
     reported = false
@@ -128,7 +145,7 @@ function refresh() {
 
 watch(() => props.threshold, refresh)
 onMounted(() => {
-  timer = setInterval(refresh, 50)
+  timer = setInterval(refresh, 100)
   refresh()
 })
 onBeforeUnmount(() => clearInterval(timer))

@@ -41,17 +41,25 @@
   margin-block-end: 6px;
 }
 
-.scale span:nth-child(2),
-.scale span:nth-child(3) {
+.scale span:nth-child(2) {
   position: absolute;
-  inset-inline-start: 33.333%;
+  inset-inline-start: 50%;
   transform: translateX(-50%);
   color: #fff;
 }
 
-.scale span:nth-child(3) {
-  inset-inline-start: 66.666%;
-  color: inherit;
+.quietTime {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 6px;
+}
+
+.quietTime progress {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 7px;
+  accent-color: #bc9bff;
 }
 
 .legend span::before {
@@ -96,7 +104,7 @@
 
 .nowLine {
   inset-block: 0;
-  inset-inline-start: 33.333%;
+  inset-inline-start: 50%;
   inline-size: 2px;
   background: #fff;
 }

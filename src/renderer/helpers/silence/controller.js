@@ -29,8 +29,16 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   const analyzed = []
   let monitor
   let retryAt = 0
+  function suspend() {
+    clearInterval(timer)
+    timer = undefined
+    previousTime = undefined
+    monitor?.restore()
+  }
   function start() {
-    if (timer == null) {
+    video.addEventListener?.('pause', suspend)
+    video.addEventListener?.('playing', start)
+    if (!video.paused && timer == null) {
       timer = setInterval(tick, 20)
     }
   }
@@ -48,7 +56,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
       }
       detector.flush()
       analyzed.push(data)
-      if (analyzed.length > 32) {
+      if (analyzed.length > 8) {
         analyzed.shift()
       }
     }
@@ -91,7 +99,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
           monitor?.restore()
           return
         }
-        monitor ??= monitorAudio(video, settings, speedChanged)
+        monitor ??= monitorAudio(video, settings, speedChanged, timeline.progress)
         if (range) {
           monitor.boost()
         } else {
@@ -122,8 +130,9 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   }
 
   function stop() {
-    clearInterval(timer)
-    timer = undefined
+    video.removeEventListener?.('pause', suspend)
+    video.removeEventListener?.('playing', start)
+    suspend()
     monitor?.stop()
     monitor = null
     retryAt = 0
@@ -174,7 +183,6 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
       pending++
     } catch {
       // Leave the live meter running when a segment cannot be transferred.
-
     }
   }
   return { enqueue, start, stop }

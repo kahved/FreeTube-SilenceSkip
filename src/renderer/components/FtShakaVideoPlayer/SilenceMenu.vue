@@ -40,6 +40,7 @@
     <SilenceGraph
       :read-timeline="readTimeline"
       :threshold="values.Threshold"
+      :duration="values.Duration"
     />
     <label class="mainToggle">
       {{ title }}

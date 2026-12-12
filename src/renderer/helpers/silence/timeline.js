@@ -1,22 +1,29 @@
 // Each frame stores media time, duration and mean square power, never raw audio.
 export function createTimeline() {
   const segments = []
-  const live = []
+  // A fixed ring also covers three seconds at 0.25x playback.
+  const live = new Array(640)
+  let cursor = 0
+  let quietMs = null
+  function progress(ms) {
+    quietMs = ms
+  }
   const actions = []
   let lastJump
 
   function addSegment(data) {
     segments.push(data)
-    if (segments.length > 32) {
+    if (segments.length > 8) {
       segments.shift()
     }
   }
 
   function record(time, power, id) {
-    live.push({ time, power, id })
-    if (live.length > 120) {
-      live.shift()
-    }
+    const slot = cursor++ % live.length
+    const sample = live[slot] ??= {}
+    sample.time = time
+    sample.power = power
+    sample.id = id
   }
 
   function mark(start, end, kind, id) {
@@ -39,16 +46,16 @@ export function createTimeline() {
   }
 
   function read(now, id) {
-    const from = now - 1
-    const until = now + 2
+    const from = now - 3
+    const until = now + 3
     const levels = Array(150).fill(null)
     function write(start, end, power) {
       if (start >= until || end <= from || !Number.isFinite(power)) {
         return
       }
       const db = 10 * Math.log10(power)
-      const first = Math.max(0, Math.floor((start - from) * 50 + 1e-6))
-      const limit = Math.min(150, Math.ceil((end - from) * 50 - 1e-6))
+      const first = Math.max(0, Math.floor((start - from) * 25 + 1e-6))
+      const limit = Math.min(150, Math.ceil((end - from) * 25 - 1e-6))
       for (let i = first; i < limit; i++) {
         levels[i] = Math.max(levels[i] ?? -Infinity, db)
       }
@@ -61,15 +68,16 @@ export function createTimeline() {
         write(time, time + duration, power)
       }
     }
-    for (const sample of live) {
+    for (let i = 0; i < Math.min(cursor, live.length); i++) {
+      const sample = live[i]
       if (sample.id === id && sample.time <= now) {
         write(sample.time - 0.02, sample.time, sample.power)
       }
     }
     const marks = actions.filter(a => a.id === id && a.start < now && a.end > from)
     const jump = lastJump?.id === id && now >= lastJump.end && now - lastJump.end < 3 ? lastJump : null
-    return { now, levels, marks, jump }
+    return { now, levels, marks, jump, quietMs }
   }
 
-  return { segments, addSegment, record, mark, read }
+  return { segments, addSegment, record, mark, read, progress }
 }
