@@ -461,6 +461,7 @@ Settings:
       Tooltip: Most default viewing modes are only applied at the start of each watch session. Changes made during the session persist until it ends. Always-on viewing modes are applied whenever you switch to a new video, regardless of any viewing mode changes made when viewing the previous video.
     Scroll Volume Over Video Player: Scroll Volume Over Video Player
     Skip Silence: Skip silence (experimental)
+    Silence Legacy: Legacy preview (uses extra data)
     Silence Instant: Jump to the end of detected silence when available
     Silence Graph:
       Played: Played
@@ -477,7 +478,8 @@ Settings:
       Paused: Play the video to measure audio
       Muted: Unmute for live analysis
       Pending: Analyzing audio
-      Legacy: Legacy · Select DASH for preview
+      Disabled: Preview off
+      Range: Live only · Range unavailable
       Realtime: Live only · No audio segments
       Level: Level
       Threshold: Threshold
@@ -488,6 +490,8 @@ Settings:
       Seconds: s
     Silence Threshold: Silence threshold
     Silence Duration: Minimum silence duration
+    Silence Before: Before speech (pre-analyzed)
+    Silence After: After speech (pre-analyzed)
     Silence Speed: Playback speed during silence
     Scroll Playback Rate Over Video Player: Scroll Playback Rate Over Video Player
     Skip by Scrolling Over Video Player: Skip by Scrolling Over Video Player

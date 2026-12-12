@@ -69,6 +69,44 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   }
   timeline.segments.forEach(indexSegment)
 
+  let failed = false
+  function failLegacy(reason) {
+    failed = true
+    timeline.status(reason)
+    worker?.terminate()
+    worker = null
+  }
+
+  function previewLegacy(time, id) {
+    if (pending || failed || !Number.isFinite(video.duration)) return
+    const start = Math.floor(time / 8) * 8
+    for (const from of [start, start + 8]) {
+      if (from > time + 4 || from >= video.duration || analyzed.some(s => s.id === id && s.start === from)) continue
+      try {
+        if (!worker) {
+          worker = new Worker(new URL('./legacy-worker.js', import.meta.url), { type: 'module' })
+          worker.onerror = () => failLegacy('worker')
+          worker.onmessage = ({ data }) => {
+            pending = 0
+            if (!data.decoded) {
+              failLegacy(data.reason)
+              return
+            }
+            timeline.status('buffer')
+            timeline.addSegment(data)
+            indexSegment(data)
+          }
+        }
+        pending = 1
+        timeline.status('pending')
+        worker.postMessage({ url: settings.legacy, id, start: from, end: Math.min(from + 8, video.duration) })
+      } catch {
+        failLegacy('worker')
+      }
+      break
+    }
+  }
+
   function tick() {
     const time = video.currentTime
     if (video.paused || video.seeking || video.readyState < 2) {
@@ -77,6 +115,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
       return
     }
     const id = activeId()
+    if (settings.legacy) previewLegacy(time, id)
     if (previousId !== id && monitor) {
       monitor.stop()
       monitor = null

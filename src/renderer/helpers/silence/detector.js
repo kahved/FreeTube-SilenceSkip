@@ -7,14 +7,16 @@ export function meanPower(samples) {
 }
 
 // Times are in seconds. Never join gaps across missing packets or segments.
-export function createDetector(ranges, { threshold = -40, duration = 500 } = {}) {
+export function createDetector(ranges, { threshold = -40, duration = 500, beforeSpeech, afterSpeech } = {}) {
   const limit = 10 ** (threshold / 10)
   const margin = Math.min(0.08, duration / 5000)
+  const left = afterSpeech == null ? margin : afterSpeech / 1000
+  const right = beforeSpeech == null ? margin : beforeSpeech / 1000
   let start
   let end
   function flush() {
     if (end - start >= duration / 1000 - 1e-6) {
-      ranges.push([start + margin, end - margin])
+      if (end - start > left + right) ranges.push([start + left, end - right])
     }
     start = undefined
   }

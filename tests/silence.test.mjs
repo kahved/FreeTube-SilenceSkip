@@ -1,3 +1,4 @@
+import { legacySource } from '../src/renderer/helpers/silence/legacy-source.js'
 import { sabrAudio } from '../src/renderer/helpers/silence/sabr.js'
 import { createQuietTimer } from '../src/renderer/helpers/silence/monitor.js'
 import test from 'node:test'
@@ -304,4 +305,39 @@ test('live playback accelerates from initial silence and after a seek without pr
   video.currentTime += 0.08
   tick()
   assert.equal(video.playbackRate, 1)
+})
+
+test('Legacy reuses ranges and joins audio reads across adjacent blocks', async () => {
+  const requests = []
+  const source = legacySource('https://media.invalid/test', async (url, options) => {
+    const range = options.headers.Range
+    requests.push(range)
+    const [start, end] = range.match(/\d+/g).map(Number)
+    return new Response(new Uint8Array(end - start + 1).fill(start ? 2 : 1), {
+      status: 206, headers: { 'Content-Range': 'bytes ' + start + '-' + end + '/262146' }
+    })
+  })
+  source.begin()
+  assert.equal(await source.getSize(), 262146)
+  assert.deepEqual([...await source.read(262143, 262146)], [1, 2, 2])
+  assert.deepEqual([...await source.read(0, 1)], [1])
+  assert.deepEqual(requests, ['bytes=0-262143', 'bytes=262144-262145'])
+})
+
+test('Legacy cancels a full download when the server ignores Range', async () => {
+  const response = new Response('unexpected', { status: 200 })
+  const source = legacySource('https://media.invalid/test', async () => response)
+  source.begin()
+  await assert.rejects(source.getSize(), /range/)
+  assert.equal(response.bodyUsed, true)
+})
+
+test('independent speech margins preserve both edges and suppress overlapping jumps', () => {
+  const ranges = []
+  const detector = createDetector(ranges, { duration: 300, beforeSpeech: 200, afterSpeech: 150 })
+  detector.feedPower(0, 1, 0)
+  detector.flush()
+  detector.feedPower(2, 0.32, 0)
+  detector.flush()
+  assert.deepEqual(ranges, [[0.15, 0.8]])
 })

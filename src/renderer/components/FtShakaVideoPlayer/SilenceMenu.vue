@@ -69,6 +69,17 @@
         @change="store.dispatch('updateSilence' + field.key, values[field.key])"
       >
     </label>
+    <label
+      v-if="legacy"
+      class="instantToggle"
+    >
+      {{ t('Settings.Player Settings.Silence Legacy') }}
+      <input
+        type="checkbox"
+        :checked="store.getters.getSilenceLegacy"
+        @change="store.dispatch('updateSilenceLegacy', $event.target.checked)"
+      >
+    </label>
     <label class="instantToggle">
       {{ t('Settings.Player Settings.Silence Instant') }}
       <input
@@ -87,6 +98,7 @@ import SilenceGraph from './SilenceGraph.vue'
 import store from '../../store/index'
 
 const props = defineProps({
+  legacy: Boolean,
   host: { type: HTMLElement, required: true },
   readTimeline: { type: Function, required: true }
 })
@@ -105,6 +117,8 @@ const values = reactive({})
 const fields = computed(() => [
   { key: 'Threshold', label: t('Settings.Player Settings.Silence Threshold'), min: -65, max: -15, step: 1, unit: ' dBFS' },
   { key: 'Duration', label: t('Settings.Player Settings.Silence Duration'), min: 150, max: 1500, step: 50, unit: ' ms' },
+  { key: 'AfterSpeech', label: t('Settings.Player Settings.Silence After'), min: 0, max: 500, step: 25, unit: ' ms' },
+  { key: 'BeforeSpeech', label: t('Settings.Player Settings.Silence Before'), min: 0, max: 500, step: 25, unit: ' ms' },
   { key: 'Speed', label: t('Settings.Player Settings.Silence Speed'), min: 2, max: 5, step: 0.5, unit: '×' }
 ])
 

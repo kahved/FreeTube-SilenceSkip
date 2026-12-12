@@ -407,6 +407,7 @@ Settings:
     Display Play Button In Video Player: Video Oynatıcıda Oynatma Düğmesini Göster
     Fast-Forward / Rewind Interval: Hızlı İleri / Geri Sarma Aralığı
     Skip Silence: Sessizlikleri atla (deneysel)
+    Silence Legacy: Legacy ön analizi (ek veri kullanır)
     Silence Instant: Sonu bilinen sessizlikleri doğrudan atla
     Silence Graph:
       Played: Oynatıldı
@@ -423,7 +424,8 @@ Settings:
       Paused: Ölçüm için videoyu oynatın
       Muted: Canlı ölçüm için sesi açın
       Pending: Ses analiz ediliyor
-      Legacy: Legacy · Önizleme için DASH seçin
+      Disabled: Ön analiz kapalı
+      Range: Anlık · Bayt aralığı alınamadı
       Realtime: Anlık · Ses parçası gelmedi
       Level: Ses
       Threshold: Eşik
@@ -434,6 +436,8 @@ Settings:
       Seconds: sn
     Silence Threshold: Sessizlik eşiği
     Silence Duration: Minimum sessizlik süresi
+    Silence Before: Konuşma öncesi tampon (ön analiz)
+    Silence After: Konuşma sonrası tampon (ön analiz)
     Silence Speed: Sessizlikte oynatma hızı
     Scroll Playback Rate Over Video Player: Video Oynatıcı Üzerinde Kaydırma Oynatma Oranı
     Video Playback Rate Interval: Video Oynatma Hızı Aralığı

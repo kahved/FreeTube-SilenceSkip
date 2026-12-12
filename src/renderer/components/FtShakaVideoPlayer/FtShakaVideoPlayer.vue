@@ -10,6 +10,7 @@
     <SilenceMenu
       v-if="silenceHost && !isLive"
       :host="silenceHost"
+      :legacy="props.format === 'legacy'"
       :read-timeline="readTimeline"
       @visibility="silencePreview = $event"
     />
@@ -2764,7 +2765,10 @@ function receiveAudio(data, stream, segment) {
   }
   silenceSkip?.enqueue(data, stream, segment)
 }
-const { read: activeAudioId, invalidate: resetAudioId } = createTrackReader(() => player)
+const { read: shakaAudioId, invalidate: resetAudioId } = createTrackReader(() => player)
+function activeAudioId() {
+  return props.format === 'legacy' ? 'legacy-' + activeLegacyFormat.value?.itag : shakaAudioId()
+}
 function readTimeline() {
   const media = video.value
   return {
@@ -2781,6 +2785,10 @@ function configureSilenceSkip() {
   if ((!store.getters.getSkipSilence && !silencePreview.value) || !video.value || !player || isLive.value) {
     return
   }
+  if (props.format === 'legacy' && !store.getters.getSilenceLegacy) {
+    silenceTimeline.segments.length = 0
+    silenceTimeline.status('disabled')
+  }
   silenceSkip = createSilenceSkip(video.value,
     activeAudioId,
     () => !isLive.value && canSeek(), {
@@ -2788,6 +2796,9 @@ function configureSilenceSkip() {
       instant: store.getters.getSilenceInstant,
       threshold: store.getters.getSilenceThreshold,
       duration: store.getters.getSilenceDuration,
+      legacy: props.format === 'legacy' && store.getters.getSilenceLegacy ? activeLegacyFormat.value?.url : null,
+      beforeSpeech: store.getters.getSilenceBeforeSpeech,
+      afterSpeech: store.getters.getSilenceAfterSpeech,
       speed: store.getters.getSilenceSpeed
     }, speed => { silenceSpeed.value = speed }, silenceTimeline)
   silenceSkip.start()
@@ -2805,6 +2816,10 @@ watch([
   () => store.getters.getSkipSilence,
   () => store.getters.getSilenceInstant,
   () => store.getters.getSilenceThreshold,
+  activeLegacyFormat,
+  () => store.getters.getSilenceLegacy,
+  () => store.getters.getSilenceBeforeSpeech,
+  () => store.getters.getSilenceAfterSpeech,
   () => store.getters.getSilenceDuration,
   () => store.getters.getSilenceSpeed
 ], configureSilenceSkip)
