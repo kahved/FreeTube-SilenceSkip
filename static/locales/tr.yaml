@@ -409,6 +409,10 @@ Settings:
     Skip Silence: Sessizlikleri atla (deneysel)
     Silence Instant: Önceden algılanan sessizlikleri doğrudan atla
     Silence Graph:
+      Waiting: Ses verisi bekleniyor
+      Paused: Ölçüm için videoyu oynatın
+      Muted: Canlı ölçüm için sesi açın
+      Realtime: Anlık ölçüm · Ön analiz yok
       Level: Ses
       Threshold: Eşik
       Now: Şimdi

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createTimeline } from '../src/renderer/helpers/silence/timeline.js'
 import { aacPackets, aacConfig } from '../src/renderer/helpers/silence/aac.js'
-import { createSilenceSkip } from '../src/renderer/helpers/silence/controller.js'
+import { createSilenceSkip, hasFrame } from '../src/renderer/helpers/silence/controller.js'
 import { createDetector, opusPackets } from '../src/renderer/helpers/silence/detector.js'
 
 function detect (frames) {
@@ -158,4 +158,14 @@ test('validates AAC configuration and rejects incomplete or unbounded fragments'
   assert.deepEqual(aacConfig(44100, 2).description, new Uint8Array([0x12, 0x10]))
   assert.throws(() => aacConfig(0, 2))
   assert.throws(() => Array.from(aacPackets(new ArrayBuffer(8), 48000)))
+})
+
+test('uses actual decoded frames rather than treating a partially decoded segment as complete', () => {
+  const frames = [[0, 0.02, 0.01], [0.02, 0.02, 0], [0.9, 0.02, 1]]
+  assert.equal(hasFrame(frames, 0), true)
+  assert.equal(hasFrame(frames, 0.03), true)
+  assert.equal(hasFrame(frames, 0.4), false)
+  assert.equal(hasFrame(frames, 0.91), true)
+  assert.equal(hasFrame(frames, 1), false)
+  assert.equal(hasFrame([], 0), false)
 })

@@ -4,12 +4,47 @@
       <span>{{ t('Settings.Player Settings.Silence Graph.Level') }} <b>{{ level }}</b></span>
       <span>{{ t('Settings.Player Settings.Silence Graph.Threshold') }} <b>{{ threshold + ' dBFS' }}</b></span>
     </div>
-    <canvas
-      ref="plot"
-      width="900"
-      height="216"
-      :aria-label="level"
-    />
+    <div class="levelPlot">
+      <svg
+        viewBox="0 0 900 216"
+        preserveAspectRatio="none"
+        :aria-label="level"
+        role="img"
+      >
+        <path
+          d="M0 50H900 M0 100H900 M0 150H900"
+          stroke="#36485c"
+          stroke-width="2"
+        />
+        <path
+          v-for="(path, index) in bars"
+          :key="index"
+          :d="path"
+          :stroke="colors[index]"
+          :stroke-width="index === 0 ? 2 : 4"
+        />
+        <rect
+          v-for="(mark, index) in actions"
+          :key="mark.kind + index"
+          :x="mark.x"
+          y="200"
+          :width="mark.width"
+          height="16"
+          :fill="mark.kind === 'jump' ? '#f69358' : '#bc9bff'"
+        />
+      </svg>
+      <i
+        class="thresholdLine"
+        :style="{ top: (-threshold / 86.4 * 100) + '%' }"
+      />
+      <i class="nowLine" />
+    </div>
+    <div
+      v-if="notice"
+      class="signalNotice"
+    >
+      {{ notice }}
+    </div>
     <div class="scale">
       <span>{{ '−1 ' + seconds }}</span>
       <span>{{ t('Settings.Player Settings.Silence Graph.Now') }}</span>
@@ -25,7 +60,7 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
@@ -34,47 +69,43 @@ const props = defineProps({
 })
 const { t } = useI18n()
 const seconds = computed(() => t('Settings.Player Settings.Silence Graph.Seconds'))
-const plot = useTemplateRef('plot')
-const level = ref('')
+const colors = ['#374658', '#85b7e6', '#65e2c1']
+const bars = shallowRef([])
+const actions = shallowRef([])
+const level = ref('—')
+const notice = ref('')
 const jump = ref('')
 let timer
 
 function draw() {
-  if (!plot.value) {
-    return
-  }
-  const ctx = plot.value.getContext('2d')
   const frame = props.readTimeline()
-  const current = frame.levels[50] ?? frame.levels[49]
+  const current = frame.levels[50] ?? frame.levels.slice(44, 50).reverse().find(value => value != null)
   level.value = current == null ? '—' : (current === -Infinity ? '−∞' : current.toFixed(1)) + ' dBFS'
   jump.value = frame.jump ? ' · ' + (frame.jump.end - frame.jump.start).toFixed(2) + ' ' + seconds.value : ''
-  const y = db => Math.min(198, Math.max(0, -db * 200 / 80))
-  ctx.fillStyle = '#0b1017'
-  ctx.fillRect(0, 0, 900, 216)
-  ctx.fillStyle = '#223040'
-  for (const db of [-20, -40, -60]) {
-    ctx.fillRect(0, y(db), 900, 2)
-  }
-  for (let i = 0; i < frame.levels.length; i++) {
-    const db = frame.levels[i]
-    if (db == null) {
-      ctx.fillStyle = '#29313d'
-      ctx.fillRect(i * 6, 0, 4, 200)
-    } else {
-      ctx.fillStyle = db < props.threshold ? '#57839b' : '#65e2c1'
-      ctx.fillRect(i * 6, y(db), 5, 202 - y(db))
-    }
-  }
-  for (const mark of frame.marks) {
-    const left = Math.max(0, (mark.start - frame.now + 1) * 300)
+  const paths = ['', '', '']
+  frame.levels.forEach((db, i) => {
+    const group = db == null ? 0 : db < props.threshold ? 1 : 2
+    const top = db == null ? 0 : Math.round(Math.min(193, Math.max(0, -db * 2.5)))
+    paths[group] += 'M' + (i * 6 + 3) + ' ' + top + 'V199'
+  })
+  bars.value = paths
+  actions.value = frame.marks.map(mark => {
+    const x = Math.max(0, (mark.start - frame.now + 1) * 300)
     const right = Math.min(300, (mark.end - frame.now + 1) * 300)
-    ctx.fillStyle = mark.kind === 'jump' ? '#f69358' : '#bc9bff'
-    ctx.fillRect(left, 201, right - left, 15)
+    return { x, width: Math.max(0, right - x), kind: mark.kind }
+  })
+  notice.value = ''
+  if (current == null) {
+    if (frame.paused) {
+      notice.value = t('Settings.Player Settings.Silence Graph.Paused')
+    } else if (frame.muted) {
+      notice.value = t('Settings.Player Settings.Silence Graph.Muted')
+    } else {
+      notice.value = t('Settings.Player Settings.Silence Graph.Waiting')
+    }
+  } else if (!frame.levels.slice(51).some(value => value != null)) {
+    notice.value = t('Settings.Player Settings.Silence Graph.Realtime')
   }
-  ctx.fillStyle = '#ffd36b'
-  ctx.fillRect(0, y(props.threshold), 900, 4)
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(298, 0, 4, 216)
 }
 
 watch(() => props.threshold, draw)

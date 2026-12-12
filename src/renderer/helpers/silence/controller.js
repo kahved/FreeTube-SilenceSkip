@@ -2,6 +2,22 @@ import { createDetector } from './detector.js'
 import { createTimeline } from './timeline.js'
 import { monitorAudio } from './monitor.js'
 
+// The segment boundaries can extend beyond the decoded frames.
+export function hasFrame(frames, time) {
+  let low = 0
+  let high = frames.length
+  while (low < high) {
+    const mid = (low + high) >>> 1
+    if (frames[mid][0] <= time) {
+      low = mid + 1
+    } else {
+      high = mid
+    }
+  }
+  const frame = frames[low - 1]
+  return !!frame && time < frame[0] + frame[1] + 0.002
+}
+
 export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpeed = () => {}, timeline = createTimeline()) {
   let previousTime
   let previousId
@@ -12,7 +28,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   }
   const analyzed = []
   let monitor
-  let failed = false
+  let retryAt = 0
   function start() {
     if (timer == null) {
       timer = setInterval(tick, 20)
@@ -47,25 +63,29 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
 
   function tick() {
     const time = video.currentTime
-    if (video.paused || video.seeking || video.readyState < 3 || !canSkip()) {
+    if (video.paused || video.seeking || video.readyState < 2) {
       previousTime = undefined
       monitor?.restore()
       return
     }
     const id = activeId()
+    if (previousId !== id && monitor) {
+      monitor.stop()
+      monitor = null
+    }
     if (boosting && previousId === id && time > previousTime && time - previousTime < 0.35) {
       timeline.mark(previousTime, time, 'fast', id)
     }
     previousTime = time
     previousId = id
     const range = ranges.find(r => time >= r.start && time < r.end && r.id === id)
-    const covered = analyzed.some(r => r.id === id && time >= r.start && time < r.end)
+    const covered = analyzed.some(r => r.id === id && time >= r.start && time < r.end && hasFrame(r.frames, time))
     if (settings.enabled === false && covered) {
       return
     }
-    if (range && settings.instant) {
+    if (range && settings.instant && canSkip()) {
       monitor?.restore()
-    } else if (settings.speed && !failed) {
+    } else if (settings.speed && performance.now() >= retryAt) {
       try {
         if (!range && covered) {
           monitor?.restore()
@@ -80,10 +100,11 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
         return
       } catch {
         monitor?.stop()
-        failed = true
+        monitor = null
+        retryAt = performance.now() + 1000
       }
     }
-    if (!range || time >= range.end - 0.12) {
+    if ((!settings.instant && settings.speed) || !range || !canSkip() || time >= range.end - 0.12) {
       return
     }
     const buffered = video.buffered
@@ -105,7 +126,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     timer = undefined
     monitor?.stop()
     monitor = null
-    failed = false
+    retryAt = 0
     analyzed.length = 0
     worker?.terminate()
     worker = null
@@ -114,8 +135,10 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   }
 
   function enqueue(data, stream, segment) {
-    const aac = stream?.mimeType === 'audio/mp4' && stream.codecs === 'mp4a.40.2'
-    const opus = stream?.mimeType === 'audio/webm' && stream.codecs === 'opus'
+    const mime = stream?.mimeType?.split(';')[0].trim().toLowerCase()
+    const codec = stream?.codecs?.toLowerCase()
+    const aac = mime === 'audio/mp4' && codec === 'mp4a.40.2'
+    const opus = mime === 'audio/webm' && codec === 'opus'
     if (!data?.byteLength || data.byteLength > 2097152 || pending >= 4 ||
         stream?.type !== 'audio' || (!aac && !opus) || !segment || segment.getEndTime() - segment.getStartTime() > 60) {
       return
@@ -150,7 +173,8 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
       }, [buffer])
       pending++
     } catch {
-      stop()
+      // Leave the live meter running when a segment cannot be transferred.
+
     }
   }
   return { enqueue, start, stop }

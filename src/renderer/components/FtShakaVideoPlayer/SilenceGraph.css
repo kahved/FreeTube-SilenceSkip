@@ -22,7 +22,10 @@
   color: #ffd36b;
 }
 
-.soundGraph canvas {
+.levelPlot {
+  position: relative;
+  overflow: hidden;
+  background: #0b1017;
   display: block;
   inline-size: 100%;
   block-size: 78px;
@@ -70,4 +73,35 @@
 
 .missing::before {
   background: repeating-linear-gradient(90deg, #526172 0 2px, #141a22 2px 3px);
+}
+
+.levelPlot svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.thresholdLine,
+.nowLine {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+
+.thresholdLine {
+  inset-inline: 0;
+  block-size: 2px;
+  background: #ffd36b;
+}
+
+.nowLine {
+  inset-block: 0;
+  inset-inline-start: 33.333%;
+  inline-size: 2px;
+  background: #fff;
+}
+
+.signalNotice {
+  font-size: 11px;
+  color: #d3dce8;
 }

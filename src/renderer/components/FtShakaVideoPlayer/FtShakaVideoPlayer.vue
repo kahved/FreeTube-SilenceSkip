@@ -2747,7 +2747,12 @@ function activeAudioId() {
   return player?.getVariantTracks().find(track => track.active)?.audioId
 }
 function readTimeline() {
-  return silenceTimeline.read(video.value?.currentTime ?? 0, activeAudioId())
+  const media = video.value
+  return {
+    ...silenceTimeline.read(media?.currentTime ?? 0, activeAudioId()),
+    muted: media?.muted || media?.volume === 0,
+    paused: media?.paused
+  }
 }
 const silenceSpeed = ref(null)
 function configureSilenceSkip() {

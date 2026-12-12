@@ -4,6 +4,8 @@ import { meanPower } from './detector.js'
 export function monitorAudio(video, settings, onSpeed) {
   const context = new AudioContext()
   let stream
+  let source
+  let nextCapture = 0
   let baseRate
   let boostedRate
   let quietSince
@@ -33,8 +35,25 @@ export function monitorAudio(video, settings, onSpeed) {
     video.playbackRate = boostedRate
   }
 
+  function releaseStream() {
+    source?.disconnect()
+    analyser?.disconnect()
+    stream?.getTracks().forEach(track => track.stop())
+    source = null
+    stream = null
+    analyser = null
+    reset()
+  }
+
   function sample(record) {
+    if (analyser && stream.getAudioTracks()[0]?.readyState !== 'live') {
+      releaseStream()
+    }
     if (!analyser) {
+      if (performance.now() < nextCapture) {
+        return
+      }
+      nextCapture = performance.now() + 500
       stream = video.captureStream()
       const track = stream.getAudioTracks()[0]
       if (!track) {
@@ -45,7 +64,8 @@ export function monitorAudio(video, settings, onSpeed) {
       analyser = context.createAnalyser()
       analyser.fftSize = 1024
       samples = new Float32Array(analyser.fftSize)
-      context.createMediaStreamSource(new MediaStream([track])).connect(analyser)
+      source = context.createMediaStreamSource(new MediaStream([track]))
+      source.connect(analyser)
     }
     const track = stream.getAudioTracks()[0]
     if (video.muted || !video.volume || !track || track.muted || track.readyState !== 'live' || context.state !== 'running') {
@@ -78,6 +98,7 @@ export function monitorAudio(video, settings, onSpeed) {
     }
   }
 
+  video.addEventListener('emptied', releaseStream)
   video.addEventListener('playing', resume)
   video.addEventListener('seeking', reset)
   video.addEventListener('pause', reset)
@@ -91,7 +112,8 @@ export function monitorAudio(video, settings, onSpeed) {
       video.removeEventListener('playing', resume)
       video.removeEventListener('seeking', reset)
       video.removeEventListener('pause', reset)
-      stream?.getTracks().forEach(t => t.stop())
+      video.removeEventListener('emptied', releaseStream)
+      releaseStream()
       context.close().catch(() => {})
     }
   }
