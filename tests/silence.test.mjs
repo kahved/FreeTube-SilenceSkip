@@ -133,11 +133,11 @@ test('plots exactly three seconds behind and three ahead, keeping unknown levels
     frames: [[1, 0.02, 0.01], [4, 0.02, 0], [6.98, 0.02, 1], [7, 0.02, 0.1]]
   })
   const { levels } = timeline.read(4, 3)
-  assert.equal(levels.length, 150)
+  assert.equal(levels.length, 60)
   assert.equal(levels[0], -20)
-  assert.equal(levels[75], -Infinity)
-  assert.equal(levels[100], null)
-  assert.equal(levels[149], 0)
+  assert.equal(levels[30], -Infinity)
+  assert.equal(levels[40], null)
+  assert.equal(levels[59], 0)
   assert.ok(timeline.read(2, 4).levels.every(value => value === null))
 })
 
@@ -151,8 +151,8 @@ test('separates speed changes, confirmed jumps and unobserved future audio', () 
   assert.equal(frame.marks.length, 2)
   assert.equal(frame.marks[0].end, 1.3)
   assert.equal(frame.jump.start, 1.4)
-  assert.equal(frame.levels[100], null)
-  assert.equal(timeline.read(3, 1).levels[74], -30)
+  assert.equal(frame.levels[40], null)
+  assert.equal(timeline.read(3, 1).levels[29], -30)
   assert.equal(timeline.read(6, 1).jump, null)
 })
 
@@ -186,7 +186,7 @@ test('track metadata failure does not block live measurement or subsequent reads
   assert.equal(reader.read(), null)
   const timeline = createTimeline()
   timeline.record(1, 0.01, reader.read())
-  assert.equal(timeline.read(1, reader.read()).levels[74], -20)
+  assert.equal(timeline.read(1, reader.read()).levels[29], -20)
   assert.equal(calls, 1)
   now = 300
   assert.equal(reader.read(), 0)
@@ -227,4 +227,14 @@ test('changes the minimum duration independently of the dB threshold', () => {
     }
     assert.equal(first, duration)
   }
+})
+
+test('100 ms bars retain peaks while the current meter follows the last sample', () => {
+  const timeline = createTimeline()
+  timeline.record(1.94, 1, 1)
+  timeline.record(2, 0.001, 1)
+  const frame = timeline.read(2, 1)
+  assert.equal(frame.levels[29], 0)
+  assert.equal(frame.current, -30)
+  assert.equal(frame.levels[30], null)
 })

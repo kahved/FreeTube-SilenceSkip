@@ -21,7 +21,7 @@
           :key="index"
           :d="path"
           :stroke="colors[index]"
-          :stroke-width="index === 0 ? 2 : 4"
+          :stroke-width="index === 0 ? 3 : 10"
         />
         <rect
           v-for="(mark, index) in actions"
@@ -93,14 +93,15 @@ let timer
 function draw() {
   const frame = props.readTimeline()
   quietMs.value = frame.quietMs
-  const current = frame.levels[75] ?? frame.levels.slice(72, 75).reverse().find(value => value != null)
+  const current = frame.current
+  const spacing = 900 / frame.levels.length
   level.value = current == null ? '—' : (current === -Infinity ? '−∞' : current.toFixed(1)) + ' dBFS'
   jump.value = frame.jump ? ' · ' + (frame.jump.end - frame.jump.start).toFixed(2) + ' ' + seconds.value : ''
   const paths = ['', '', '']
   frame.levels.forEach((db, i) => {
     const group = db == null ? 0 : db < props.threshold ? 1 : 2
     const top = db == null ? 0 : Math.round(Math.min(193, Math.max(0, -db * 2.5)))
-    paths[group] += 'M' + (i * 6 + 3) + ' ' + top + 'V199'
+    paths[group] += 'M' + ((i + 0.5) * spacing) + ' ' + top + 'V199'
   })
   bars.value = paths
   actions.value = frame.marks.map(mark => {
@@ -117,7 +118,7 @@ function draw() {
     } else {
       notice.value = t('Settings.Player Settings.Silence Graph.Waiting')
     }
-  } else if (!frame.levels.slice(76).some(value => value != null)) {
+  } else if (!frame.levels.slice(frame.levels.length / 2).some(value => value != null)) {
     notice.value = t('Settings.Player Settings.Silence Graph.Realtime')
   }
 }

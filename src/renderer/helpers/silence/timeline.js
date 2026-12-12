@@ -53,13 +53,21 @@ export function createTimeline() {
   function read(now, id) {
     const from = now - 3
     const until = now + 3
-    const levels = Array(150).fill(null)
+    const levels = Array(60).fill(null)
+    const barsPerSecond = levels.length / (until - from)
+    let current = null
+    let latest = -Infinity
     function write(start, end, power) {
       if (start >= until || end <= from || !Number.isFinite(power)) {
         return
       }
-      const first = Math.max(0, Math.floor((start - from) * 25 + 1e-6))
-      const limit = Math.min(150, Math.ceil((end - from) * 25 - 1e-6))
+      // Keep the meter independent of the peak shown in each 100 ms bar.
+      if (start <= now && end >= now - 0.12 && start >= latest) {
+        latest = start
+        current = power
+      }
+      const first = Math.max(0, Math.floor((start - from) * barsPerSecond + 1e-6))
+      const limit = Math.min(levels.length, Math.ceil((end - from) * barsPerSecond - 1e-6))
       for (let i = first; i < limit; i++) {
         levels[i] = Math.max(levels[i] ?? 0, power)
       }
@@ -88,7 +96,7 @@ export function createTimeline() {
     }
     const marks = actions.filter(a => a.id === id && a.start < now && a.end > from)
     const jump = lastJump?.id === id && now >= lastJump.end && now - lastJump.end < 3 ? lastJump : null
-    return { now, levels, marks, jump, quietMs }
+    return { now, levels, marks, jump, quietMs, current: current == null ? null : 10 * Math.log10(current) }
   }
 
   return { segments, addSegment, record, mark, read, progress }

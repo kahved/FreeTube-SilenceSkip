@@ -1,3 +1,65 @@
+# FreeTube SilenceSkip · v7 Eco
+
+FreeTube SilenceSkip is an independent fork of [FreeTube](https://github.com/FreeTubeApp/FreeTube) for watching lectures, interviews and other videos with long pauses. It speeds up quiet passages and restores your playback speed when sound returns. It measures audio levels locally, so quiet speech and background noise can affect detection.
+
+This branch keeps the v7 player controls and playback logic. Eco reuses audio buffers and reduces graph calculations. Battery savings have not been measured.
+
+[Player controls](#player-controls) · [Reading the graph](#reading-the-graph) · [Build and test](#build-and-test) · [Original FreeTube documentation](#original-freetube-documentation) · [License](#license)
+
+## Getting started
+
+Use the **FreeTube SilenceSkip** Linux x86-64 AppImage built from this branch. Official FreeTube downloads do not include these controls. SilenceSkip uses a separate application profile from standard FreeTube. Other SilenceSkip builds can share this profile.
+
+1. Make the AppImage executable in your file manager and launch it.
+2. Play a recorded video with sound enabled. Open the waveform button in the video player toolbar.
+3. Enable **Skip silence**. Leave direct jumping off while you tune the threshold.
+4. Watch a pause followed by speech. If quiet words speed up, lower the threshold toward −50 dBFS. If background noise keeps the player at normal speed, raise it gradually.
+
+## Player controls
+
+| Control | Default | What it changes |
+| --- | --- | --- |
+| Skip silence | Off | Enables automatic playback changes. Opening the panel alone lets you inspect the signal. |
+| Silence threshold | −35 dBFS | Levels below this line count as quiet. |
+| Minimum silence duration | 300 ms | Shorter pauses are ignored. Live analysis waits for this much uninterrupted quiet before accelerating. |
+| Playback speed during silence | 4× | Target speed during a quiet passage. Normal playback resumes when sound returns. |
+| Jump over pre-analyzed silence | Off | Seeks across a confirmed quiet range when the destination is buffered and seeking is available. |
+
+## Reading the graph
+
+The white line marks the current playback position. The graph spans three seconds on each side, with **60 bars of 100 ms** each. Each bar shows the peak measured level in that interval. The level readout follows the latest sample. The yellow line shows the threshold.
+
+- Blue bars are below the threshold. Green bars are at or above it.
+- Orange marks a confirmed jump. Purple marks accelerated playback.
+- Dark placeholders indicate missing data. They do not count as silence.
+
+### When preview is unavailable
+
+Legacy playback uses live measurement. The right side may stay empty because future audio is unavailable. In v7, live detection needs an above-threshold sample after startup or a reset. An initially silent video can therefore stay at normal speed until the first audible passage.
+
+DASH can provide lookahead when compatible WebM/Opus or MP4/AAC audio segments are available. Direct jumps require this analysis. Live streams are excluded. This branch does not make additional Legacy preview downloads.
+
+## Build and test
+
+The Linux build was tested with Node.js 24 and pnpm 11. Run these commands from a terminal with Git installed.
+
+```sh
+git clone --branch feat/skip-silence-v7-eco https://github.com/kahved/FreeTube-SilenceSkip.git
+cd FreeTube-SilenceSkip
+pnpm install --frozen-lockfile
+node --test tests/silence.test.mjs
+pnpm run pack
+node _scripts/build-silenceskip.mjs
+```
+
+The AppImage is written to `build/`. The [silence helpers](src/renderer/helpers/silence/) handle measurement and playback decisions. The [player components](src/renderer/components/FtShakaVideoPlayer/) contain the controls and graph. See the [tests](tests/silence.test.mjs) for expected behavior.
+
+For a SilenceSkip-specific bug, include the build version, playback format, threshold, minimum duration and a timestamp that reproduces the problem. Report fork-specific problems to the fork maintainer. The issue, download and donation links below belong to the upstream project.
+
+## Original FreeTube documentation
+
+The following sections describe the original FreeTube application, supported platforms, project resources and license.
+
 <p align="center">
  <img alt="" src="/_icons/logoColor.svg" width=500 align="center">
 </p>
