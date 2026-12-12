@@ -598,7 +598,7 @@ function sortAudioAdaptationSetsByBitrate(periods) {
       ?.forEach(child => {
         if (
           typeof child !== 'string' && child.tagName === 'AdaptationSet' &&
-          (child.attributes.contentType === 'audio' || child.attributes.mimeType.startsWith('audio/'))
+          (child.attributes.contentType === 'audio' || child.attributes.mimeType?.startsWith('audio/'))
         ) {
           child.children.sort((a, b) => {
             if (a.tagName === 'AudioChannelConfiguration' && b.tagName !== 'AudioChannelConfiguration') {
