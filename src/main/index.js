@@ -322,19 +322,7 @@ function runApp() {
 
   const PLAYER_CACHE_PATH = `${userDataPath}/player_cache`
 
-  // See: https://stackoverflow.com/questions/45570589/electron-protocol-handler-not-working-on-windows
-  // remove so we can register each time as we run the app.
-  app.removeAsDefaultProtocolClient('freetube')
-
-  // If we are running a non-packaged version of the app && on windows
-  if (process.env.NODE_ENV === 'development' && process.platform === 'win32') {
-    // Set the path of electron.exe and your app.
-    // These two additional parameters are only available on windows.
-    app.setAsDefaultProtocolClient('freetube', process.execPath, [path.resolve(process.argv[1])])
-  } else {
-    app.setAsDefaultProtocolClient('freetube')
-  }
-
+  // Leave the freetube:// handler assigned to the user's regular installation.
   if (process.env.NODE_ENV !== 'development') {
     app.on('second-instance', async (_, commandLine, __) => {
       // Someone tried to run a second instance
@@ -1108,7 +1096,7 @@ function runApp() {
           tray = new Tray(icon)
 
           tray.setIgnoreDoubleClickEvents(true)
-          tray.setToolTip('FreeTube')
+          tray.setToolTip(packageDetails.productName)
 
           trayWindows = [window]
           createTrayContextMenu()

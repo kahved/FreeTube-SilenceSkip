@@ -10,14 +10,6 @@ export default {
   directories: {
     output: './build/',
   },
-  protocols: [
-    {
-      name: 'FreeTube',
-      schemes: [
-        'freetube'
-      ]
-    }
-  ],
   files: [
     '_icons/iconColor.*',
     'icon.svg',
@@ -50,6 +42,8 @@ export default {
     }
   },
   linux: {
+    executableName: 'freetube-silenceskip',
+    syncDesktopName: true,
     category: 'AudioVideo;Video;Player;Feed;Network',
     icon: '_icons/icon.svg',
     target: ['deb', 'zip', '7z', 'rpm', 'AppImage', 'pacman'], // 'flatpak'],

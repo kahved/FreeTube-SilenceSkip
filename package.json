@@ -1,6 +1,7 @@
 {
-  "name": "freetube",
-  "productName": "FreeTube",
+  "name": "freetube-silenceskip",
+  "productName": "FreeTube SilenceSkip",
+  "desktopName": "freetube-silenceskip.desktop",
   "description": "A private YouTube client",
   "version": "0.26.1",
   "license": "AGPL-3.0-or-later",

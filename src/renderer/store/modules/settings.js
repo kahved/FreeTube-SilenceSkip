@@ -163,7 +163,7 @@ const state = {
   backendFallback: false,
   backendPreference: !process.env.SUPPORTS_LOCAL_API ? 'invidious' : 'local',
   barColor: false,
-  checkForUpdates: true,
+  checkForUpdates: false,
   baseTheme: 'system',
   mainColor: 'Red',
   secColor: 'Blue',
