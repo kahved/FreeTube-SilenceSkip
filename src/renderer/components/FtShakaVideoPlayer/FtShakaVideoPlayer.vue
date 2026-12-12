@@ -7,6 +7,10 @@
       sixteenByNine: forceAspectRatio && !fullWindowEnabled
     }"
   >
+    <SilenceMenu
+      v-if="silenceHost && !isLive"
+      :host="silenceHost"
+    />
     <span
       v-if="silenceSpeed"
       class="silenceSpeed"
@@ -134,6 +138,7 @@
 import { FontAwesomeIcon, FontAwesomeLayers } from '@fortawesome/vue-fontawesome'
 import shaka from 'shaka-player'
 import { createSilenceSkip } from '../../helpers/silence/controller.js'
+import SilenceMenu from './SilenceMenu.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -795,7 +800,8 @@ const uiConfig = computed(() => {
     'ft_skip_next',
     'mute_volume',
     'time_and_duration',
-    'spacer'
+    'spacer',
+    'ft_silence'
   ]
 
   /** @type {shaka.extern.UIConfiguration} */
@@ -1755,6 +1761,21 @@ function registerAudioTrackSelection() {
   shakaOverflowMenu.registerElement('ft_audio_tracks', audioTrackSelectionFactory)
 }
 
+const silenceHost = shallowRef(null)
+
+function registerSilenceMenu() {
+  shakaControls.registerElement('ft_silence', {
+    create(parent, controls) {
+      const element = new shaka.ui.Element(parent, controls)
+      const host = document.createElement('div')
+      host.className = 'ft-silence-host'
+      parent.appendChild(host)
+      silenceHost.value = host
+      return element
+    }
+  })
+}
+
 function registerAutoplayToggle() {
   events.addEventListener('toggleAutoplay', () => {
     emit('toggle-autoplay')
@@ -1949,6 +1970,7 @@ function registerSkipButtons() {
  * (e.g. {@linkcode events}, {@linkcode fullWindowEnabled}) can get garbage collected
  */
 function cleanUpCustomPlayerControls() {
+  shakaControls.registerElement('ft_silence', null)
   shakaControls.registerElement('ft_audio_tracks', null)
   shakaOverflowMenu.registerElement('ft_audio_tracks', null)
 
@@ -2805,6 +2827,7 @@ onMounted(async () => {
 
   videoResizeObserver.observe(videoElement)
 
+  registerSilenceMenu()
   registerScreenshotButton()
   registerAudioTrackSelection()
   registerAutoplayToggle()

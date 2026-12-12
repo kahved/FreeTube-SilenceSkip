@@ -5,19 +5,6 @@
     <div class="switchColumnGrid">
       <div class="switchColumn">
         <FtToggleSwitch
-          :label="t('Settings.Player Settings.Skip Silence')"
-          :compact="true"
-          :default-value="store.getters.getSkipSilence"
-          @change="store.dispatch('updateSkipSilence', $event)"
-        />
-        <FtToggleSwitch
-          v-if="store.getters.getSkipSilence"
-          :label="t('Settings.Player Settings.Silence Instant')"
-          :compact="true"
-          :default-value="store.getters.getSilenceInstant"
-          @change="store.dispatch('updateSilenceInstant', $event)"
-        />
-        <FtToggleSwitch
           :label="t('Settings.Player Settings.Proxy Videos Through Invidious')"
           :compact="true"
           :default-value="showProxyVideosAsDisabled ? false : proxyVideos"
@@ -88,35 +75,6 @@
         />
       </div>
     </div>
-    <FtFlexBox v-if="store.getters.getSkipSilence">
-      <FtSlider
-        :label="t('Settings.Player Settings.Silence Threshold')"
-        :default-value="store.getters.getSilenceThreshold"
-        :min-value="-65"
-        :max-value="-15"
-        :step="1"
-        value-extension=" dBFS"
-        @change="store.dispatch('updateSilenceThreshold', $event)"
-      />
-      <FtSlider
-        :label="t('Settings.Player Settings.Silence Duration')"
-        :default-value="store.getters.getSilenceDuration"
-        :min-value="150"
-        :max-value="1500"
-        :step="50"
-        value-extension=" ms"
-        @change="store.dispatch('updateSilenceDuration', $event)"
-      />
-      <FtSlider
-        :label="t('Settings.Player Settings.Silence Speed')"
-        :default-value="store.getters.getSilenceSpeed"
-        :min-value="2"
-        :max-value="5"
-        :step="0.5"
-        value-extension="×"
-        @change="store.dispatch('updateSilenceSpeed', $event)"
-      />
-    </FtFlexBox>
     <FtFlexBox>
       <FtSelect
         :placeholder="t('Settings.Player Settings.Default Viewing Mode.Default Viewing Mode')"
