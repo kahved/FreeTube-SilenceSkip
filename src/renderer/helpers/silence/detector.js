@@ -1,10 +1,20 @@
+export function isQuiet(samples, limit) {
+  let energy = 0
+  for (const sample of samples) {
+    energy += sample * sample
+  }
+  return energy < samples.length * limit
+}
+
 // Times are in seconds. Never join gaps across missing packets or segments.
-export function createDetector(ranges) {
+export function createDetector(ranges, { threshold = -40, duration = 500 } = {}) {
+  const limit = 10 ** (threshold / 10)
+  const margin = Math.min(0.08, duration / 5000)
   let start
   let end
   function flush() {
-    if (end - start >= 0.5 - 1e-6) {
-      ranges.push([start + 0.08, end - 0.08])
+    if (end - start >= duration / 1000 - 1e-6) {
+      ranges.push([start + margin, end - margin])
     }
     start = undefined
   }
@@ -13,11 +23,9 @@ export function createDetector(ranges) {
       flush()
     }
     for (const samples of channels) {
-      for (const sample of samples) {
-        if (!(Math.abs(sample) < 0.01)) {
-          flush()
-          return
-        }
+      if (!isQuiet(samples, limit)) {
+        flush()
+        return
       }
     }
     start ??= time

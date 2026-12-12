@@ -406,7 +406,11 @@ Settings:
     Scroll Volume Over Video Player: Ses Düzeyini Video Oynatıcı Üzerinden Kaydır
     Display Play Button In Video Player: Video Oynatıcıda Oynatma Düğmesini Göster
     Fast-Forward / Rewind Interval: Hızlı İleri / Geri Sarma Aralığı
-    Skip Silence: Sessizlikleri atla (deneysel, DASH WebM/Opus)
+    Skip Silence: Sessizlikleri atla (deneysel)
+    Silence Instant: Önceden algılanan sessizlikleri doğrudan atla
+    Silence Threshold: Sessizlik eşiği
+    Silence Duration: Minimum sessizlik süresi
+    Silence Speed: Sessizlikte oynatma hızı
     Scroll Playback Rate Over Video Player: Video Oynatıcı Üzerinde Kaydırma Oynatma Oranı
     Video Playback Rate Interval: Video Oynatma Hızı Aralığı
     Max Video Playback Rate: En Yüksek Video Oynatma Hızı

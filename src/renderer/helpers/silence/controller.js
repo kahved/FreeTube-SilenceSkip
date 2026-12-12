@@ -1,4 +1,14 @@
-export function createSilenceSkip(video, activeId, canSkip) {
+import { monitorAudio } from './monitor.js'
+
+export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpeed = () => {}) {
+  const analyzed = []
+  let monitor
+  let failed = false
+  function start() {
+    if (timer == null) {
+      timer = setInterval(tick, 20)
+    }
+  }
   const ranges = []
   let worker
   let pending = 0
@@ -7,10 +17,33 @@ export function createSilenceSkip(video, activeId, canSkip) {
   function tick() {
     const time = video.currentTime
     if (video.paused || video.seeking || video.readyState < 3 || !canSkip()) {
+      monitor?.restore()
       return
     }
-    const range = ranges.find(r => time >= r.start && time < r.end - 0.12 && r.id === activeId())
-    if (!range) {
+    const id = ranges.length || analyzed.length ? activeId() : null
+    const range = ranges.find(r => time >= r.start && time < r.end && r.id === id)
+    const covered = analyzed.some(r => r.id === id && time >= r.start && time < r.end)
+    if (range && settings.instant) {
+      monitor?.restore()
+    } else if (settings.speed && !failed) {
+      try {
+        if (!range && covered) {
+          monitor?.restore()
+          return
+        }
+        monitor ??= monitorAudio(video, settings, onSpeed)
+        if (range) {
+          monitor.boost()
+        } else {
+          monitor.sample()
+        }
+        return
+      } catch {
+        monitor?.stop()
+        failed = true
+      }
+    }
+    if (!range || time >= range.end - 0.12) {
       return
     }
     const buffered = video.buffered
@@ -24,6 +57,11 @@ export function createSilenceSkip(video, activeId, canSkip) {
 
   function stop() {
     clearInterval(timer)
+    timer = undefined
+    monitor?.stop()
+    monitor = null
+    failed = false
+    analyzed.length = 0
     worker?.terminate()
     worker = null
     pending = 0
@@ -39,9 +77,19 @@ export function createSilenceSkip(video, activeId, canSkip) {
     try {
       if (!worker) {
         worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
-        worker.onerror = stop
+        worker.onerror = () => {
+          worker?.terminate()
+          worker = null
+          pending = 0
+        }
         worker.onmessage = ({ data }) => {
           pending--
+          if (data.decoded) {
+            analyzed.push(data)
+            if (analyzed.length > 64) {
+              analyzed.shift()
+            }
+          }
           for (const [start, end] of data.ranges) {
             ranges.push({ start, end, id: data.id })
           }
@@ -49,11 +97,12 @@ export function createSilenceSkip(video, activeId, canSkip) {
             ranges.splice(0, ranges.length - 512)
           }
         }
-        timer = setInterval(tick, 50)
+        start()
       }
-      const buffer = data.slice(0)
+      const buffer = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice().buffer : data.slice(0)
       worker.postMessage({
         buffer,
+        settings,
         id: stream.id,
         channels: stream.channelsCount || 2,
         start: segment.getStartTime(),
@@ -65,5 +114,5 @@ export function createSilenceSkip(video, activeId, canSkip) {
       stop()
     }
   }
-  return { enqueue, stop }
+  return { enqueue, start, stop }
 }

@@ -1,8 +1,8 @@
 import { createDetector, opusPackets } from './detector.js'
 
-async function analyze({ buffer, channels, start, end, offset }) {
+async function analyze({ buffer, channels, start, end, offset, settings }) {
   const ranges = []
-  const detector = createDetector(ranges)
+  const detector = createDetector(ranges, settings)
   const decoder = new AudioDecoder({
     output(frame) {
       try {
@@ -27,13 +27,13 @@ async function analyze({ buffer, channels, start, end, offset }) {
     for (const { ms, data } of opusPackets(buffer)) {
       const time = ms / 1000 + offset
       if (++count > 3000 || time < start - 0.1 || time > end + 0.1) {
-        return []
+        return { ranges: [] }
       }
       decoder.decode(new EncodedAudioChunk({ type: 'key', timestamp: Math.round(time * 1e6), data }))
     }
     await decoder.flush()
     detector.flush()
-    return ranges
+    return { ranges, decoded: count > 0 }
   } finally {
     if (decoder.state !== 'closed') {
       decoder.close()
@@ -43,7 +43,7 @@ async function analyze({ buffer, channels, start, end, offset }) {
 
 self.onmessage = async ({ data }) => {
   try {
-    self.postMessage({ id: data.id, ranges: await analyze(data) })
+    self.postMessage({ id: data.id, start: data.start, end: data.end, ...await analyze(data) })
   } catch {
     self.postMessage({ id: data.id, ranges: [] })
   }

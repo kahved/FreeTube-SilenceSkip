@@ -7,6 +7,10 @@
       sixteenByNine: forceAspectRatio && !fullWindowEnabled
     }"
   >
+    <span
+      v-if="silenceSpeed"
+      class="silenceSpeed"
+    >{{ `⏩ ${silenceSpeed}×` }}</span>
     <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->
     <video
       ref="video"
@@ -2709,11 +2713,25 @@ const showOfflineMessage = computed(() => {
 const initLoadWaitTimeToastAC = new AbortController()
 
 let silenceSkip
-watch(() => store.getters.getSkipSilence, enabled => {
-  if (!enabled) {
-    silenceSkip?.stop()
+const silenceSpeed = ref(null)
+function configureSilenceSkip() {
+  silenceSkip?.stop()
+  silenceSkip = null
+  if (!store.getters.getSkipSilence || !video.value || !player || isLive.value) {
+    return
   }
-})
+  silenceSkip = createSilenceSkip(video.value,
+    () => player.getVariantTracks().find(track => track.active)?.audioId,
+    () => !isLive.value && canSeek(), {
+      instant: store.getters.getSilenceInstant,
+      threshold: store.getters.getSilenceThreshold,
+      duration: store.getters.getSilenceDuration,
+      speed: store.getters.getSilenceSpeed
+    }, speed => { silenceSpeed.value = speed })
+  silenceSkip.start()
+}
+watch(() => [store.getters.getSkipSilence, store.getters.getSilenceInstant, store.getters.getSilenceThreshold,
+  store.getters.getSilenceDuration, store.getters.getSilenceSpeed], configureSilenceSkip)
 
 onMounted(async () => {
   const videoElement = video.value
@@ -2768,10 +2786,8 @@ onMounted(async () => {
     player.getNetworkingEngine().registerResponseFilter(responseFilter)
   }
 
+  configureSilenceSkip()
   if (props.format === 'dash') {
-    silenceSkip = createSilenceSkip(video.value,
-      () => player.getVariantTracks().find(track => track.active)?.audioId,
-      () => !isLive.value && canSeek())
     player.getNetworkingEngine().registerResponseFilter((type, response, context) => {
       if (type === RequestType.SEGMENT && store.getters.getSkipSilence && !isLive.value) {
         silenceSkip?.enqueue(response.data, context?.stream, context?.segment)
@@ -2851,7 +2867,9 @@ onMounted(async () => {
   // Whatever runs after `performFirstLoad` might be after switching to another page due to SABR backoff
 
   player?.addEventListener('ratechange', () => {
-    emit('playback-rate-updated', player.getPlaybackRate())
+    if (!silenceSpeed.value) {
+      emit('playback-rate-updated', player.getPlaybackRate())
+    }
   })
 })
 onUnmounted(() => {
@@ -2933,6 +2951,10 @@ async function handleLoaded() {
 
   // ideally we would set this in the `streaming` event handler, but for HLS this is only set to true after the loaded event fires.
   isLive.value = player.isLive()
+  if (isLive.value) {
+    silenceSkip?.stop()
+    silenceSkip = null
+  }
   // getAudioTracks() returns an empty array when no variant is active, so we can't do this in the `streaming` event
   hasMultipleAudioTracks.value = deduplicateAudioTracks(player.getAudioTracks()).size > 1
 

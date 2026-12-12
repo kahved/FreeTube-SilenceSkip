@@ -104,3 +104,18 @@ test('only seeks into buffered silence on the active track during playback', t =
   controller.stop()
   assert.equal(worker, null)
 })
+
+test('uses configured dBFS threshold, RMS and minimum duration', () => {
+  const run = (threshold, duration) => {
+    const ranges = []
+    const detector = createDetector(ranges, { threshold, duration })
+    for (let i = 0; i < 15; i++) {
+      detector.feed(i * 0.02, 0.02, [[0.02, 0, 0, 0]])
+    }
+    detector.flush()
+    return ranges.length
+  }
+  assert.equal(run(-35, 300), 1)
+  assert.equal(run(-45, 300), 0)
+  assert.equal(run(-35, 350), 0)
+})
