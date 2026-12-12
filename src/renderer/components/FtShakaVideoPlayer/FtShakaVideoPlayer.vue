@@ -129,6 +129,7 @@
 <script setup>
 import { FontAwesomeIcon, FontAwesomeLayers } from '@fortawesome/vue-fontawesome'
 import shaka from 'shaka-player'
+import { createSilenceSkip } from '../../helpers/silence/controller.js'
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
@@ -2707,6 +2708,13 @@ const showOfflineMessage = computed(() => {
 // #region setup
 const initLoadWaitTimeToastAC = new AbortController()
 
+let silenceSkip
+watch(() => store.getters.getSkipSilence, enabled => {
+  if (!enabled) {
+    silenceSkip?.stop()
+  }
+})
+
 onMounted(async () => {
   const videoElement = video.value
 
@@ -2758,6 +2766,17 @@ onMounted(async () => {
   if (process.env.SUPPORTS_LOCAL_API) {
     player.getNetworkingEngine().registerRequestFilter(requestFilter)
     player.getNetworkingEngine().registerResponseFilter(responseFilter)
+  }
+
+  if (props.format === 'dash') {
+    silenceSkip = createSilenceSkip(video.value,
+      () => player.getVariantTracks().find(track => track.active)?.audioId,
+      () => !isLive.value && canSeek())
+    player.getNetworkingEngine().registerResponseFilter((type, response, context) => {
+      if (type === RequestType.SEGMENT && store.getters.getSkipSilence && !isLive.value) {
+        silenceSkip?.enqueue(response.data, context?.stream, context?.segment)
+      }
+    })
   }
 
   await setLocale(locale.value)
@@ -3198,6 +3217,8 @@ watch(
 // #region tear down
 
 onBeforeUnmount(() => {
+  silenceSkip?.stop()
+  silenceSkip = null
   hasLoaded.value = false
   document.body.classList.remove('playerFullWindow')
 

@@ -5,6 +5,12 @@
     <div class="switchColumnGrid">
       <div class="switchColumn">
         <FtToggleSwitch
+          :label="t('Settings.Player Settings.Skip Silence')"
+          :compact="true"
+          :default-value="store.getters.getSkipSilence"
+          @change="store.dispatch('updateSkipSilence', $event)"
+        />
+        <FtToggleSwitch
           :label="t('Settings.Player Settings.Proxy Videos Through Invidious')"
           :compact="true"
           :default-value="showProxyVideosAsDisabled ? false : proxyVideos"
