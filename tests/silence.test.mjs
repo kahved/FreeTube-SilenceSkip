@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createTrackReader } from '../src/renderer/helpers/silence/track.js'
 import { createTimeline } from '../src/renderer/helpers/silence/timeline.js'
 import { aacPackets, aacConfig } from '../src/renderer/helpers/silence/aac.js'
 import { createSilenceSkip, hasFrame } from '../src/renderer/helpers/silence/controller.js'
@@ -168,4 +169,27 @@ test('uses actual decoded frames rather than treating a partially decoded segmen
   assert.equal(hasFrame(frames, 0.91), true)
   assert.equal(hasFrame(frames, 1), false)
   assert.equal(hasFrame([], 0), false)
+})
+
+test('track metadata failure does not block live measurement or subsequent reads', () => {
+  let now = 0
+  let calls = 0
+  const reader = createTrackReader(() => ({
+    getVariantTracks () {
+      if (++calls === 1) {
+        throw new Error('track lookup unavailable')
+      }
+      return [{ active: false, audioId: 1 }, { active: true, audioId: 0 }]
+    }
+  }), () => now)
+  assert.equal(reader.read(), null)
+  const timeline = createTimeline()
+  timeline.record(1, 0.01, reader.read())
+  assert.equal(timeline.read(1, reader.read()).levels[49], -20)
+  assert.equal(calls, 1)
+  now = 300
+  assert.equal(reader.read(), 0)
+  reader.invalidate()
+  assert.equal(reader.read(), 0)
+  assert.equal(calls, 3)
 })

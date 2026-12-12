@@ -73,7 +73,7 @@ const colors = ['#374658', '#85b7e6', '#65e2c1']
 const bars = shallowRef([])
 const actions = shallowRef([])
 const level = ref('—')
-const notice = ref('')
+const notice = ref(t('Settings.Player Settings.Silence Graph.Waiting'))
 const jump = ref('')
 let timer
 
@@ -108,10 +108,28 @@ function draw() {
   }
 }
 
-watch(() => props.threshold, draw)
+let reported = false
+function refresh() {
+  try {
+    draw()
+    reported = false
+  } catch (error) {
+    level.value = '—'
+    bars.value = []
+    actions.value = []
+    jump.value = ''
+    notice.value = t('Settings.Player Settings.Silence Graph.Retry')
+    if (!reported) {
+      console.warn('Silence graph read failed', error)
+      reported = true
+    }
+  }
+}
+
+watch(() => props.threshold, refresh)
 onMounted(() => {
-  draw()
-  timer = setInterval(draw, 50)
+  timer = setInterval(refresh, 50)
+  refresh()
 })
 onBeforeUnmount(() => clearInterval(timer))
 </script>

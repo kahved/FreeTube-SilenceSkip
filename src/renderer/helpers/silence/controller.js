@@ -80,7 +80,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     previousId = id
     const range = ranges.find(r => time >= r.start && time < r.end && r.id === id)
     const covered = analyzed.some(r => r.id === id && time >= r.start && time < r.end && hasFrame(r.frames, time))
-    if (settings.enabled === false && covered) {
+    if (settings.enabled === false && (covered || range)) {
       return
     }
     if (range && settings.instant && canSkip()) {

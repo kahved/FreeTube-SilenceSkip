@@ -139,6 +139,7 @@
 <script setup>
 import { FontAwesomeIcon, FontAwesomeLayers } from '@fortawesome/vue-fontawesome'
 import shaka from 'shaka-player'
+import { createTrackReader } from '../../helpers/silence/track.js'
 import { createTimeline } from '../../helpers/silence/timeline.js'
 import { createSilenceSkip } from '../../helpers/silence/controller.js'
 import SilenceMenu from './SilenceMenu.vue'
@@ -2743,9 +2744,7 @@ const silenceTimeline = createTimeline()
 // Keep a bounded copy of recently buffered audio for opening the graph
 // mid-video. No decoding runs while both the menu and skipping are off.
 const recentAudio = []
-function activeAudioId() {
-  return player?.getVariantTracks().find(track => track.active)?.audioId
-}
+const { read: activeAudioId, invalidate: resetAudioId } = createTrackReader(() => player)
 function readTimeline() {
   const media = video.value
   return {
@@ -2842,6 +2841,9 @@ onMounted(async () => {
     player.getNetworkingEngine().registerResponseFilter(responseFilter)
   }
 
+  for (const name of ['loading', 'loaded', 'variantchanged', 'adaptation', 'audiotrackschanged']) {
+    player.addEventListener(name, resetAudioId)
+  }
   configureSilenceSkip()
   if (props.format === 'dash') {
     player.getNetworkingEngine().registerResponseFilter((type, response, context) => {
