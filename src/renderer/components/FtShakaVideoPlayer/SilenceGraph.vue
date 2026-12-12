@@ -80,6 +80,7 @@ const quietMs = ref(null)
 let timer
 
 const reasons = computed(() => ({
+  pending: t('Settings.Player Settings.Silence Graph.Pending'),
   track: t('Settings.Player Settings.Silence Graph.Track'),
   format: t('Settings.Player Settings.Silence Graph.Format'),
   worker: t('Settings.Player Settings.Silence Graph.Worker'),
@@ -114,7 +115,9 @@ function draw() {
       notice.value = t('Settings.Player Settings.Silence Graph.Waiting')
     }
   } else if (!frame.levels.some((value, index) => index >= 30 && value != null)) {
-    notice.value = reasons.value[frame.preview] ?? t('Settings.Player Settings.Silence Graph.Realtime')
+    notice.value = frame.source === 'Legacy'
+      ? t('Settings.Player Settings.Silence Graph.Legacy')
+      : frame.source + ' · ' + (reasons.value[frame.preview] ?? t('Settings.Player Settings.Silence Graph.Realtime'))
   }
 }
 

@@ -190,6 +190,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
         offset: segment.timestampOffset ?? 0
       }, [buffer])
       pending++
+      timeline.status('pending')
     } catch {
       timeline.status('worker')
       // Leave the live meter running when a segment cannot be transferred.

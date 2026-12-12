@@ -140,6 +140,7 @@
 import { FontAwesomeIcon, FontAwesomeLayers } from '@fortawesome/vue-fontawesome'
 import shaka from 'shaka-player'
 import { createTrackReader } from '../../helpers/silence/track.js'
+import { sabrAudio } from '../../helpers/silence/sabr.js'
 import { createTimeline } from '../../helpers/silence/timeline.js'
 import { createSilenceSkip } from '../../helpers/silence/controller.js'
 import SilenceMenu from './SilenceMenu.vue'
@@ -1308,7 +1309,7 @@ let sabrStream
 let sabrAbortController
 
 if (process.env.SUPPORTS_LOCAL_API && props.sabrData) {
-  sabrStream = /** @__NOINLINE__ */ setupSabrScheme(props.sabrData, () => player, () => sabrManifest, playerWidth, playerHeight)
+  sabrStream = /** @__NOINLINE__ */ setupSabrScheme(props.sabrData, () => player, () => sabrManifest, playerWidth, playerHeight, receiveSabrAudio)
   sabrAbortController = new AbortController()
   // Since there can be 2 requests at the same time (video + audio), we throttle the listener to only show the message once
   sabrStream.onBackoffRequested(throttle(({ backoffMs }) => {
@@ -2744,11 +2745,31 @@ const silenceTimeline = createTimeline()
 // Keep a bounded copy of recently buffered audio for opening the graph
 // mid-video. No decoding runs while both the menu and skipping are off.
 const recentAudio = []
+function receiveSabrAudio(data, format, start) {
+  if (!player || isLive.value) return
+  const match = sabrAudio(sabrManifest ?? player.getManifest(), format, start)
+  if (match) {
+    receiveAudio(data, match.stream, match.segment)
+  } else if (!recentAudio.length) {
+    silenceTimeline.status('timing')
+  }
+}
+
+function receiveAudio(data, stream, segment) {
+  if (stream?.type !== 'audio' || !segment || !data?.byteLength) return
+  if (recentAudio.some(item => item.stream.id === stream.id && item.segment.getStartTime() === segment.getStartTime())) return
+  if (data.byteLength <= 1048576) {
+    recentAudio.push({ data: data.slice(0), stream, segment })
+    if (recentAudio.length > 4) recentAudio.shift()
+  }
+  silenceSkip?.enqueue(data, stream, segment)
+}
 const { read: activeAudioId, invalidate: resetAudioId } = createTrackReader(() => player)
 function readTimeline() {
   const media = video.value
   return {
     ...silenceTimeline.read(media?.currentTime ?? 0, activeAudioId()),
+    source: props.format === 'legacy' ? 'Legacy' : props.manifestMimeType === MANIFEST_TYPE_SABR ? 'SABR' : props.format.toUpperCase(),
     muted: media?.muted || media?.volume === 0,
     paused: media?.paused
   }
@@ -2849,13 +2870,7 @@ onMounted(async () => {
     player.getNetworkingEngine().registerResponseFilter((type, response, context) => {
       if (type === RequestType.SEGMENT && !isLive.value) {
         const { stream, segment } = context ?? {}
-        if (stream?.type === 'audio' && segment && response.data?.byteLength <= 1048576) {
-          recentAudio.push({ data: response.data.slice(0), stream, segment })
-          if (recentAudio.length > 4) {
-            recentAudio.shift()
-          }
-        }
-        silenceSkip?.enqueue(response.data, stream, segment)
+        receiveAudio(response.data, stream, segment)
       }
     })
   }

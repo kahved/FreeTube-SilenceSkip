@@ -1,3 +1,4 @@
+import { sabrAudio } from '../src/renderer/helpers/silence/sabr.js'
 import { createQuietTimer } from '../src/renderer/helpers/silence/monitor.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -228,4 +229,79 @@ test('changes the minimum duration independently of the dB threshold', () => {
     }
     assert.equal(first, duration)
   }
+})
+
+test('SABR matches the requested language and rounded timestamp even at index zero', () => {
+  const segment = { getStartTime: () => 3.0004 }
+  const stream = {
+    originalId: '251-tr',
+    segmentIndex: {
+      find: time => time >= 3.0004 ? 0 : null,
+      get: position => position === 0 ? segment : null
+    }
+  }
+  const manifest = { variants: [{ audio: { originalId: '251-en' } }, { audio: stream }] }
+  assert.deepEqual(sabrAudio(manifest, '251-tr', '3000'), { stream, segment })
+  assert.equal(sabrAudio(manifest, '251-tr', '4000'), null)
+  assert.equal(sabrAudio(manifest, '251-tr', null), null)
+  assert.equal(sabrAudio(manifest, '251-en', '3000'), null)
+  assert.equal(sabrAudio(null, '251-tr', '3000'), null)
+})
+
+test('live playback accelerates from initial silence and after a seek without prior speech', t => {
+  let tick
+  let amplitude = 0
+  const track = { readyState: 'live', stop () {} }
+  const video = Object.assign(new EventTarget(), {
+    currentTime: 0,
+    volume: 1,
+    readyState: 4,
+    playbackRate: 1,
+    captureStream: () => ({
+      getTracks: () => [track], getAudioTracks: () => [track], getVideoTracks: () => []
+    })
+  })
+  t.mock.method(globalThis, 'setInterval', callback => { tick = callback })
+  const original = [globalThis.AudioContext, globalThis.MediaStream]
+  t.after(() => {
+    for (const [i, key] of ['AudioContext', 'MediaStream'].entries()) {
+      if (original[i]) globalThis[key] = original[i]
+      else delete globalThis[key]
+    }
+  })
+  globalThis.MediaStream = class {}
+  globalThis.AudioContext = class {
+    constructor () { this.state = 'running' }
+
+    createAnalyser () {
+      return { disconnect () {}, getFloatTimeDomainData: samples => samples.fill(amplitude) }
+    }
+
+    createMediaStreamSource () {
+      return { connect () {}, disconnect () {} }
+    }
+
+    close () { return Promise.resolve() }
+  }
+  const controller = createSilenceSkip(video, () => 1, () => true, {
+    threshold: -44, duration: 500, speed: 4, instant: false
+  })
+  controller.start()
+  t.after(() => controller.stop())
+  for (const start of [0, 20]) {
+    for (let ms = 0; ms <= 500; ms += 20) {
+      video.currentTime = start + ms / 1000
+      tick()
+      assert.equal(video.playbackRate, ms < 500 ? 1 : 4)
+    }
+    if (start === 0) {
+      video.dispatchEvent(new Event('seeking'))
+      assert.equal(video.playbackRate, 1)
+      amplitude = 10 ** (-74.1 / 20)
+    }
+  }
+  amplitude = 0.1
+  video.currentTime += 0.08
+  tick()
+  assert.equal(video.playbackRate, 1)
 })

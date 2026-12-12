@@ -422,6 +422,8 @@ Settings:
       Waiting: Ses verisi bekleniyor
       Paused: Ölçüm için videoyu oynatın
       Muted: Canlı ölçüm için sesi açın
+      Pending: Ses analiz ediliyor
+      Legacy: Legacy · Önizleme için DASH seçin
       Realtime: Anlık · Ses parçası gelmedi
       Level: Ses
       Threshold: Eşik

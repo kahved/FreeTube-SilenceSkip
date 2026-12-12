@@ -476,6 +476,8 @@ Settings:
       Waiting: Waiting for audio data
       Paused: Play the video to measure audio
       Muted: Unmute for live analysis
+      Pending: Analyzing audio
+      Legacy: Legacy · Select DASH for preview
       Realtime: Live only · No audio segments
       Level: Level
       Threshold: Threshold

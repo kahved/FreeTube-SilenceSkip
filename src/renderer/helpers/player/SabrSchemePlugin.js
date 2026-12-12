@@ -611,9 +611,10 @@ async function doRequest(
  * @param {() => shaka.extern.Manifest} getManifest
  * @param {import('vue').ComputedRef<number>} playerWidth
  * @param {import('vue').ComputedRef<number>} playerHeight
+ * @param {(data: BufferSource, format: string, start: string) => void} [onAudio]
  * @return SabrStream
  */
-export function setupSabrScheme(sabrData, getPlayer, getManifest, playerWidth, playerHeight) {
+export function setupSabrScheme(sabrData, getPlayer, getManifest, playerWidth, playerHeight, onAudio) {
   const eventEmitter = new EventEmitterLike()
 
   /**
@@ -824,6 +825,15 @@ export function setupSabrScheme(sabrData, getPlayer, getManifest, playerWidth, p
     }
 
     const pendingRequest = doRequest(opInputs, currentState)
+
+    if (streamIsAudio && !isInit && onAudio) {
+      // Observe the existing download without delaying playback or retries.
+      pendingRequest.then(response => {
+        if (!abortStatus.cancelled && response?.data?.byteLength) {
+          onAudio(response.data, formatIdString, url.searchParams.get('startTimeMs'))
+        }
+      }).catch(() => {}) // The original operation handles request failures.
+    }
 
     const op = new AbortableOperation(pendingRequest, () => {
       abortStatus.cancelled = true

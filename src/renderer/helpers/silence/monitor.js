@@ -6,19 +6,13 @@ export function createQuietTimer(threshold, duration) {
   const limit = 10 ** (threshold / 10)
   let start
   let previous
-  let heard = false
   function reset() {
     start = undefined
     previous = undefined
-    heard = false
   }
   function update(time, power, rate = 1) {
     if (!Number.isFinite(power) || !(power < limit)) {
       reset()
-      heard = Number.isFinite(power)
-      return 0
-    }
-    if (!heard) {
       return 0
     }
     if (time < previous || time - previous > 0.08 * Math.max(1, rate)) {
