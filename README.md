@@ -1,18 +1,37 @@
-# FreeTube SilenceSkip · v7 Eco
+# FreeTube SilenceSkip
 
 FreeTube SilenceSkip is an independent fork of [FreeTube](https://github.com/FreeTubeApp/FreeTube) for watching lectures, interviews and other videos with long pauses. It speeds up quiet passages and restores your playback speed when sound returns. It measures audio levels locally, so quiet speech and background noise can affect detection.
 
-This branch keeps the v7 player controls and playback logic. Eco reuses audio buffers and reduces graph calculations. Battery savings have not been measured.
+This branch keeps the v7 player controls and playback logic. It reuses audio buffers and reduces graph calculations. Battery savings have not been measured.
 
 [Player controls](#player-controls) · [Reading the graph](#reading-the-graph) · [Build and test](#build-and-test) · [Original FreeTube documentation](#original-freetube-documentation) · [License](#license)
 
 ## Distribution status
 
-This independent fork uses AI-assisted development. Eco 3 is a release candidate. The [Eco 2 source checkpoint](https://github.com/kahved/FreeTube-SilenceSkip/commit/729b72915f075f67050d945bbd2964b6ddc42231) remains available.
+This independent, AI-assisted fork builds Linux and Windows x64 packages from `main`. Version `0.26.1-skip.11` keeps the player from [01fa0e7](https://github.com/kahved/FreeTube-SilenceSkip/commit/01fa0e7cc74fb9ab35c414828d82a4f7cd3803c6). The new version format is `vX.Y.Z-skip.N`. Older builds that only recognize the former naming scheme require a manual upgrade.
 
 [Build runs](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Fork releases](https://github.com/kahved/FreeTube-SilenceSkip/releases) · [Privacy and verification](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 A release requires a successful Linux and Windows build, verified attestations and manual testing of both platforms. The workflow creates candidate artifacts only. The maintainer publishes the exact tested files and checksum lists manually after review.
+
+## What changed in the code?
+
+[Compare the fork with the original FreeTube snapshot](https://github.com/kahved/FreeTube-SilenceSkip/compare/44a95d82feaa29721946d5cfb4ffec750292f5f3...main). This comparison follows main. Use the commit link in a specific build report for a fixed comparison.
+
+| Area | Changes and source |
+| --- | --- |
+| Playback | [Player integration](src/renderer/components/FtShakaVideoPlayer/FtShakaVideoPlayer.vue) attaches the monitor and restores speed when playback stops. The [controller](src/renderer/helpers/silence/controller.js) checks the active track and buffered range before seeking. |
+| Audio analysis | [Live monitoring](src/renderer/helpers/silence/monitor.js) measures the playback track. A [worker](src/renderer/helpers/silence/worker.js) decodes supported DASH audio. The [DASH helper](src/renderer/helpers/player/utils.js) handles missing MIME types. |
+| Controls | The [toolbar menu](src/renderer/components/FtShakaVideoPlayer/SilenceMenu.vue) changes [saved preferences](src/renderer/store/modules/settings.js). The [graph](src/renderer/components/FtShakaVideoPlayer/SilenceGraph.vue) distinguishes playback speed changes from confirmed jumps. English and Turkish labels are included. |
+| Installation | [Packaging](_scripts/build-silenceskip.mjs) gives the fork its own artifacts. The [desktop app](src/main/index.js) leaves the standard FreeTube protocol handler in place. |
+| Updates | [Release checks](src/renderer/helpers/silence/releases.js) and [download links](src/renderer/views/About/About.vue) point to this fork. The [app](src/renderer/App.vue) displays release notes as plain text. |
+| Distribution | The [workflow](.github/workflows/silenceskip.yml) runs tests, builds four packages, checks SHA-256 and verifies the signed provenance bundle against the workflow, main branch and source commit. |
+
+## Check a download
+
+Open a successful [main build](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml?query=branch%3Amain). The run summary lists the exact source commit, changes from upstream, SHA-256 values and signed record. Linux artifacts contain an AppImage and DEB. Windows artifacts contain setup and portable executables. Extract the ZIP before comparing hashes.
+
+A GitHub Actions attestation records which workflow produced the files. GitHub does not review or approve the application through this process. See [verification commands](SECURITY.md#verify-a-candidate).
 
 ## Getting started
 
@@ -52,10 +71,10 @@ DASH can provide lookahead when compatible WebM/Opus or MP4/AAC audio segments a
 The Linux build was tested with Node.js 24 and pnpm 11. Run these commands from a terminal with Git installed.
 
 ```sh
-git clone --branch release/silenceskip-eco https://github.com/kahved/FreeTube-SilenceSkip.git
+git clone --branch main https://github.com/kahved/FreeTube-SilenceSkip.git
 cd FreeTube-SilenceSkip
 pnpm install --frozen-lockfile
-node --test tests/silence.test.mjs tests/eco-release.test.mjs
+node --test tests/silence.test.mjs tests/release.test.mjs
 pnpm run pack
 node _scripts/build-silenceskip.mjs
 ```

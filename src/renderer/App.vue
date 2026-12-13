@@ -104,7 +104,7 @@
 </template>
 
 <script setup>
-import { downloads, newerEcoRelease, releasesApi } from './helpers/silence/releases.js'
+import { downloads, newerSkipRelease, releasesApi } from './helpers/silence/releases.js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -274,7 +274,7 @@ async function checkForNewUpdates() {
     const response = await fetch(releasesApi, { credentials: 'omit' })
     if (!response.ok) return
     const release = await response.json()
-    if (!newerEcoRelease(release.tag_name, packageDetails.version)) return
+    if (!newerSkipRelease(release.tag_name, packageDetails.version)) return
     updateChangelog.value = release.body ?? ''
     changeLogTitle.value = release.name ?? release.tag_name
     latestVersionNumber.value = release.tag_name.replace(/^v/, '')

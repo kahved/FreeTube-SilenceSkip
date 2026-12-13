@@ -1,14 +1,14 @@
 name: SilenceSkip verification
 on:
   push:
-    branches: [release/silenceskip-eco]
+    branches: [main]
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   build:
-    if: github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/release/silenceskip-eco'
+    if: github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main'
     permissions:
       contents: read
     strategy:
@@ -30,7 +30,7 @@ jobs:
           version: 11
           cache: false
       - run: pnpm install --frozen-lockfile
-      - run: node --test tests/silence.test.mjs tests/eco-release.test.mjs
+      - run: node --test tests/silence.test.mjs tests/release.test.mjs
       - run: pnpm run pack
       - run: node _scripts/build-silenceskip.mjs
       - name: Check package names and calculate hashes
@@ -74,6 +74,30 @@ jobs:
           cd packages
           sha256sum -c SHA256SUMS-Linux.txt
           sha256sum -c SHA256SUMS-Windows.txt
-      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+      - id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: 'packages/*'
+      - name: Verify the signed bundle and report package identities
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          RECORD: ${{ steps.provenance.outputs.attestation-url }}
+        run: |
+          set -euo pipefail
+          cd packages
+          for file in *.AppImage *.deb *.exe SHA256SUMS-*.txt; do
+            gh attestation verify "$file" --bundle "$BUNDLE" --repo "$GITHUB_REPOSITORY" \
+              --source-digest "$GITHUB_SHA" --source-ref refs/heads/main \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/silenceskip.yml"
+          done
+          {
+            echo '## FreeTube SilenceSkip · verified build provenance'
+            echo "[Source commit $GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)"
+            echo "[Changes from upstream]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/44a95d82feaa29721946d5cfb4ffec750292f5f3...$GITHUB_SHA) · [Signed record]($RECORD)"
+            echo
+            echo 'Package SHA-256 values'
+            echo '```'
+            cat SHA256SUMS-*.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

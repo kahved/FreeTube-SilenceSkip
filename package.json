@@ -3,7 +3,7 @@
   "productName": "FreeTube SilenceSkip",
   "desktopName": "freetube-silenceskip.desktop",
   "description": "A private YouTube client",
-  "version": "0.26.1-skip.7.eco.3",
+  "version": "0.26.1-skip.11",
   "license": "AGPL-3.0-or-later",
   "main": "./dist/main.js",
   "private": true,
