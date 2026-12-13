@@ -1,87 +1,20 @@
 # FreeTube SilenceSkip
 
-FreeTube SilenceSkip is an independent fork of [FreeTube](https://github.com/FreeTubeApp/FreeTube) for watching lectures, interviews and other videos with long pauses. It speeds up quiet passages and restores your playback speed when sound returns. It measures audio levels locally, so quiet speech and background noise can affect detection.
+This independent FreeTube fork speeds up quiet pauses and restores your chosen speed when speech resumes.
 
-This branch keeps the v7 player controls and playback logic. It reuses audio buffers and reduces graph calculations. Battery savings have not been measured.
+![Skip silence example showing speech at 1×, a quiet pause at 4× and speech resuming at 1×](docs/silence-skip.svg)
 
-[Player controls](#player-controls) · [Reading the graph](#reading-the-graph) · [Build and test](#build-and-test) · [Original FreeTube documentation](#original-freetube-documentation) · [License](#license)
+Open the **waveform button** in the player toolbar and enable **Skip silence**.
 
-## Distribution status
+### What changed?
 
-This independent, AI-assisted fork builds Linux and Windows x64 packages from `main`. Version `0.26.1-skip.11` keeps the player from [01fa0e7](https://github.com/kahved/FreeTube-SilenceSkip/commit/01fa0e7cc74fb9ab35c414828d82a4f7cd3803c6). The new version format is `vX.Y.Z-skip.N`. Older builds that only recognize the former naming scheme require a manual upgrade.
+- [Player menu](src/renderer/components/FtShakaVideoPlayer/SilenceMenu.vue) — adds a level graph and controls for the threshold, minimum pause and speed.
+- [Audio analysis](src/renderer/helpers/silence/) — detects quiet passages locally and can jump over pre-analyzed silence.
+- [Packaging](_scripts/build-silenceskip.mjs) — builds a separate app for Linux and Windows.
 
-[Build runs](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Fork releases](https://github.com/kahved/FreeTube-SilenceSkip/releases) · [Privacy and verification](SECURITY.md) · [Changelog](CHANGELOG.md)
+[All code changes](https://github.com/kahved/FreeTube-SilenceSkip/compare/44a95d82feaa29721946d5cfb4ffec750292f5f3...main) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Verify a download](SECURITY.md#verify-a-candidate)
 
-A release requires a successful Linux and Windows build, verified attestations and manual testing of both platforms. The workflow creates candidate artifacts only. The maintainer publishes the exact tested files and checksum lists manually after review.
-
-## What changed in the code?
-
-[Compare the fork with the original FreeTube snapshot](https://github.com/kahved/FreeTube-SilenceSkip/compare/44a95d82feaa29721946d5cfb4ffec750292f5f3...main). This comparison follows main. Use the commit link in a specific build report for a fixed comparison.
-
-| Area | Changes and source |
-| --- | --- |
-| Playback | [Player integration](src/renderer/components/FtShakaVideoPlayer/FtShakaVideoPlayer.vue) attaches the monitor and restores speed when playback stops. The [controller](src/renderer/helpers/silence/controller.js) checks the active track and buffered range before seeking. |
-| Audio analysis | [Live monitoring](src/renderer/helpers/silence/monitor.js) measures the playback track. A [worker](src/renderer/helpers/silence/worker.js) decodes supported DASH audio. The [DASH helper](src/renderer/helpers/player/utils.js) handles missing MIME types. |
-| Controls | The [toolbar menu](src/renderer/components/FtShakaVideoPlayer/SilenceMenu.vue) changes [saved preferences](src/renderer/store/modules/settings.js). The [graph](src/renderer/components/FtShakaVideoPlayer/SilenceGraph.vue) distinguishes playback speed changes from confirmed jumps. English and Turkish labels are included. |
-| Installation | [Packaging](_scripts/build-silenceskip.mjs) gives the fork its own artifacts. The [desktop app](src/main/index.js) leaves the standard FreeTube protocol handler in place. |
-| Updates | [Release checks](src/renderer/helpers/silence/releases.js) and [download links](src/renderer/views/About/About.vue) point to this fork. The [app](src/renderer/App.vue) displays release notes as plain text. |
-| Distribution | The [workflow](.github/workflows/silenceskip.yml) runs tests, builds four packages, checks SHA-256 and verifies the signed provenance bundle against the workflow, main branch and source commit. |
-
-## Check a download
-
-Open a successful [main build](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml?query=branch%3Amain). The run summary lists the exact source commit, changes from upstream, SHA-256 values and signed record. Linux artifacts contain an AppImage and DEB. Windows artifacts contain setup and portable executables. Extract the ZIP before comparing hashes.
-
-A GitHub Actions attestation records which workflow produced the files. GitHub does not review or approve the application through this process. See [verification commands](SECURITY.md#verify-a-candidate).
-
-## Getting started
-
-Use the **FreeTube SilenceSkip** Linux x86-64 AppImage built from this branch. Official FreeTube downloads do not include these controls. SilenceSkip uses a separate application profile from standard FreeTube. Other SilenceSkip builds can share this profile.
-
-1. Make the AppImage executable in your file manager and launch it.
-2. Play a recorded video with sound enabled. Open the waveform button in the video player toolbar.
-3. Enable **Skip silence**. Leave direct jumping off while you tune the threshold.
-4. Watch a pause followed by speech. If quiet words speed up, lower the threshold toward −50 dBFS. If background noise keeps the player at normal speed, raise it gradually.
-
-## Player controls
-
-| Control | Default | What it changes |
-| --- | --- | --- |
-| Skip silence | Off | Enables automatic playback changes. Opening the panel alone lets you inspect the signal. |
-| Silence threshold | −35 dBFS | Levels below this line count as quiet. |
-| Minimum silence duration | 300 ms | Shorter pauses are ignored. Live analysis waits for this much uninterrupted quiet before accelerating. |
-| Playback speed during silence | 4× | Target speed during a quiet passage. Normal playback resumes when sound returns. |
-| Jump over pre-analyzed silence | Off | Seeks across a confirmed quiet range when the destination is buffered and seeking is available. |
-
-## Reading the graph
-
-The white line marks the current playback position. The graph spans three seconds on each side, with **60 bars of 100 ms** each. Each bar shows the peak measured level in that interval. The level readout follows the latest sample. The yellow line shows the threshold.
-
-- Blue bars are below the threshold. Green bars are at or above it.
-- Orange marks a confirmed jump. Purple marks accelerated playback.
-- Dark placeholders indicate missing data. They do not count as silence.
-
-### When preview is unavailable
-
-Legacy playback uses live measurement. The right side may stay empty because future audio is unavailable. In v7, live detection needs an above-threshold sample after startup or a reset. An initially silent video can therefore stay at normal speed until the first audible passage.
-
-DASH can provide lookahead when compatible WebM/Opus or MP4/AAC audio segments are available. Direct jumps require this analysis. Live streams are excluded. This branch does not make additional Legacy preview downloads.
-
-## Build and test
-
-The Linux build was tested with Node.js 24 and pnpm 11. Run these commands from a terminal with Git installed.
-
-```sh
-git clone --branch main https://github.com/kahved/FreeTube-SilenceSkip.git
-cd FreeTube-SilenceSkip
-pnpm install --frozen-lockfile
-node --test tests/silence.test.mjs tests/release.test.mjs
-pnpm run pack
-node _scripts/build-silenceskip.mjs
-```
-
-Linux produces an AppImage and DEB. On Windows the same script builds an installer and a portable executable. Packages are written to `build/`. The [silence helpers](src/renderer/helpers/silence/) handle measurement and playback decisions. The [player components](src/renderer/components/FtShakaVideoPlayer/) contain the controls and graph. See the [tests](tests/silence.test.mjs) for expected behavior.
-
-For a SilenceSkip-specific bug, include the build version, playback format, threshold, minimum duration and a timestamp that reproduces the problem. Report fork-specific problems to the fork maintainer. The issue, download and donation links below belong to the upstream project.
+---
 
 ## Original FreeTube documentation
 
