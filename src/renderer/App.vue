@@ -58,10 +58,10 @@
         </h1>
       </template>
       <bdo
-        v-safer-html.lenient="updateChangelog"
         class="changeLogText"
         dir="ltr"
         lang="en"
+        v-text="updateChangelog"
       />
       <FtFlexBox>
         <FtButton
@@ -104,7 +104,7 @@
 </template>
 
 <script setup>
-import { marked } from 'marked'
+import { downloads, newerEcoRelease, releasesApi } from './helpers/silence/releases.js'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -121,7 +121,6 @@ import FtPlaylistAddVideoPrompt from './components/FtPlaylistAddVideoPrompt/FtPl
 import FtCreatePlaylistPrompt from './components/FtCreatePlaylistPrompt/FtCreatePlaylistPrompt.vue'
 import FtKeyboardShortcutPrompt from './components/FtKeyboardShortcutPrompt/FtKeyboardShortcutPrompt.vue'
 import FtSearchFilters from './components/FtSearchFilters/FtSearchFilters.vue'
-import { vSaferHtml } from './directives/vSaferHtml.js'
 
 import store from './store/index'
 
@@ -272,37 +271,16 @@ async function checkForNewUpdates() {
   }
 
   try {
-    const response = await fetch('https://api.github.com/repos/freetubeapp/freetube/releases?per_page=1')
-    const json = await response.json()
-
-    const tagName = json[0].tag_name
-    const versionNumber = tagName.replace('v', '').replace('-beta', '')
-
-    let changelog = json[0].body
-      // Link usernames to their GitHub profiles
-      .replaceAll(/@(\S+)\b/g, '[@$1](https://github.com/$1)')
-      // Shorten pull request links to #1234
-      .replaceAll(/https:\/\/github\.com\/FreeTubeApp\/FreeTube\/pull\/(\d+)/g, '[#$1]($&)')
-
-    // Add the title
-    changelog = `${changelog}`
-
-    updateChangelog.value = marked.parse(changelog)
-    changeLogTitle.value = json[0].name
-    latestVersionNumber.value = versionNumber
-
-    const appVersion = packageDetails.version.split('.')
-    const latestVersion = versionNumber.split('.')
-
-    if (parseInt(appVersion[0]) < parseInt(latestVersion[0])) {
-      showUpdatesBanner.value = true
-    } else if (parseInt(appVersion[1]) < parseInt(latestVersion[1])) {
-      showUpdatesBanner.value = true
-    } else if (parseInt(appVersion[2]) < parseInt(latestVersion[2]) && parseInt(appVersion[1]) <= parseInt(latestVersion[1])) {
-      showUpdatesBanner.value = true
-    }
+    const response = await fetch(releasesApi, { credentials: 'omit' })
+    if (!response.ok) return
+    const release = await response.json()
+    if (!newerEcoRelease(release.tag_name, packageDetails.version)) return
+    updateChangelog.value = release.body ?? ''
+    changeLogTitle.value = release.name ?? release.tag_name
+    latestVersionNumber.value = release.tag_name.replace(/^v/, '')
+    showUpdatesBanner.value = true
   } catch (error) {
-    console.error('errored while checking for updates', 'https://api.github.com/repos/freetubeapp/freetube/releases?per_page=1', error)
+    console.error('Error checking SilenceSkip releases', error)
   }
 }
 
@@ -322,7 +300,7 @@ function handleUpdateBannerClick(response) {
 }
 
 function openDownloadsPage() {
-  openExternalLink('https://freetubeapp.io#download')
+  openExternalLink(downloads)
   showReleaseNotes.value = false
   showUpdatesBanner.value = false
 }

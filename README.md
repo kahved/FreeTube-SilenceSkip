@@ -6,6 +6,14 @@ This branch keeps the v7 player controls and playback logic. Eco reuses audio bu
 
 [Player controls](#player-controls) · [Reading the graph](#reading-the-graph) · [Build and test](#build-and-test) · [Original FreeTube documentation](#original-freetube-documentation) · [License](#license)
 
+## Distribution status
+
+This independent fork uses AI-assisted development. Eco 3 is a release candidate. The [Eco 2 source checkpoint](https://github.com/kahved/FreeTube-SilenceSkip/commit/729b72915f075f67050d945bbd2964b6ddc42231) remains available.
+
+[Build runs](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Fork releases](https://github.com/kahved/FreeTube-SilenceSkip/releases) · [Privacy and verification](SECURITY.md) · [Changelog](CHANGELOG.md)
+
+A release requires a successful Linux and Windows build, verified attestations and manual testing of both platforms. The workflow creates candidate artifacts only. The maintainer publishes the exact tested files and checksum lists manually after review.
+
 ## Getting started
 
 Use the **FreeTube SilenceSkip** Linux x86-64 AppImage built from this branch. Official FreeTube downloads do not include these controls. SilenceSkip uses a separate application profile from standard FreeTube. Other SilenceSkip builds can share this profile.
@@ -44,15 +52,15 @@ DASH can provide lookahead when compatible WebM/Opus or MP4/AAC audio segments a
 The Linux build was tested with Node.js 24 and pnpm 11. Run these commands from a terminal with Git installed.
 
 ```sh
-git clone --branch feat/skip-silence-v7-eco https://github.com/kahved/FreeTube-SilenceSkip.git
+git clone --branch release/silenceskip-eco https://github.com/kahved/FreeTube-SilenceSkip.git
 cd FreeTube-SilenceSkip
 pnpm install --frozen-lockfile
-node --test tests/silence.test.mjs
+node --test tests/silence.test.mjs tests/eco-release.test.mjs
 pnpm run pack
 node _scripts/build-silenceskip.mjs
 ```
 
-The AppImage is written to `build/`. The [silence helpers](src/renderer/helpers/silence/) handle measurement and playback decisions. The [player components](src/renderer/components/FtShakaVideoPlayer/) contain the controls and graph. See the [tests](tests/silence.test.mjs) for expected behavior.
+Linux produces an AppImage and DEB. On Windows the same script builds an installer and a portable executable. Packages are written to `build/`. The [silence helpers](src/renderer/helpers/silence/) handle measurement and playback decisions. The [player components](src/renderer/components/FtShakaVideoPlayer/) contain the controls and graph. See the [tests](tests/silence.test.mjs) for expected behavior.
 
 For a SilenceSkip-specific bug, include the build version, playback format, threshold, minimum duration and a timestamp that reproduces the problem. Report fork-specific problems to the fork maintainer. The issue, download and donation links below belong to the upstream project.
 

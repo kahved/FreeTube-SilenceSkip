@@ -1,0 +1,28 @@
+# SilenceSkip security and privacy
+
+This is an independent, AI-assisted fork. The review below covers changes to FreeTube, not a full audit of Electron, FreeTube, dependencies or network traffic.
+
+## Scope and data flow
+
+The [Eco 2 baseline](https://github.com/kahved/FreeTube-SilenceSkip/commit/729b72915f075f67050d945bbd2964b6ddc42231) is based on [FreeTube 44a95d8](https://github.com/FreeTubeApp/FreeTube/commit/44a95d82feaa29721946d5cfb4ffec750292f5f3). Compare the playback changes with `git diff 44a95d8 729b729 -- src` in a full clone.
+
+- [Live monitoring](src/renderer/helpers/silence/monitor.js) reads the video element's playback track via captureStream. It does not request the microphone. Stopping disconnects the analyser, stops captured tracks and closes the audio context.
+- The [player](src/renderer/components/FtShakaVideoPlayer/FtShakaVideoPlayer.vue) can keep up to four compressed DASH audio segments of at most 1 MiB each in memory even with skipping off. Opening the panel enables local analysis. Closing it with skipping disabled stops the controller. Recent segments and measurements can remain in memory until the player is destroyed.
+- The [decoder worker](src/renderer/helpers/silence/worker.js) returns timestamps and power measurements. The silence helpers contain no audio upload or audio file export. No extra Legacy stream is requested for preview. Preferences persist in the SilenceSkip profile.
+- FreeTube still contacts video providers and any configured services. Optional update checks default to off. When enabled they query GitHub for the latest non-prerelease release of this fork. Downloads require user action.
+- The fork uses a separate application name and leaves the standard freetube:// handler alone. Different SilenceSkip versions may share settings. Platform integration and coexistence must still be tested on each OS.
+
+## Verify a candidate
+
+Use only packages from a successful **SilenceSkip verification** run on the release/silenceskip-eco branch. Match the run's commit to the release tag. Extract the artifact archive before verifying. Run the checksum command from the directory containing the two files for your OS.
+
+```sh
+sha256sum -c SHA256SUMS-Linux.txt
+gh attestation verify ./FreeTube-SilenceSkip-0.26.1-skip.7.eco.3-x86_64.AppImage --repo kahved/FreeTube-SilenceSkip --signer-workflow kahved/FreeTube-SilenceSkip/.github/workflows/silenceskip.yml
+```
+
+On Windows use `Get-FileHash -Algorithm SHA256` with the executable path and compare against SHA256SUMS-Windows.txt. Use the same gh command with the executable path. A matching checksum alone does not authenticate a publisher. GitHub provenance binds files to a workflow. It does not certify safety or replace Windows code signing. Local builds do not carry the workflow attestation.
+
+## Reporting
+
+Use GitHub's private vulnerability reporting feature on the fork if enabled. Otherwise request a private contact channel without posting sensitive details. Never include account data, cookies or signed playback URLs in a public report.

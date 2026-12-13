@@ -3,7 +3,7 @@
   "productName": "FreeTube SilenceSkip",
   "desktopName": "freetube-silenceskip.desktop",
   "description": "A private YouTube client",
-  "version": "0.26.1-skip.7.eco.2",
+  "version": "0.26.1-skip.7.eco.3",
   "license": "AGPL-3.0-or-later",
   "main": "./dist/main.js",
   "private": true,
@@ -12,12 +12,13 @@
     "email": "noreply@example.com",
     "url": "https://github.com/FreeTubeApp/FreeTube"
   },
+  "homepage": "https://github.com/kahved/FreeTube-SilenceSkip",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/FreeTubeApp/FreeTube.git"
+    "url": "git+https://github.com/kahved/FreeTube-SilenceSkip.git"
   },
   "bugs": {
-    "url": "https://github.com/FreeTubeApp/FreeTube/issues"
+    "url": "https://github.com/kahved/FreeTube-SilenceSkip/issues"
   },
   "scripts": {
     "build": "pnpm run pack && pnpm run build-release",

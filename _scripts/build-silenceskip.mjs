@@ -2,11 +2,24 @@ import { Arch, build, Platform } from 'electron-builder'
 import config from './ebuilder.config.mjs'
 import pkg from '../package.json' with { type: 'json' }
 
+const windows = process.platform === 'win32'
+if (!windows && process.platform !== 'linux') throw new Error('Use a Linux or Windows x64 runner')
+const name = `FreeTube-SilenceSkip-${pkg.version}`
+const platform = windows ? Platform.WINDOWS : Platform.LINUX
+const formats = windows ? ['nsis', 'portable'] : ['AppImage', 'deb']
+
 await build({
-  targets: Platform.LINUX.createTarget(['AppImage'], Arch.x64),
+  targets: platform.createTarget(formats, Arch.x64),
   config: {
     ...config,
-    artifactName: `FreeTube-SilenceSkip-${pkg.version}-x86_64.AppImage`,
+    appImage: { artifactName: name + '-x86_64.AppImage' },
+    deb: {
+      ...config.deb,
+      maintainer: 'kahved <kahved@users.noreply.github.com>',
+      artifactName: name + '-amd64.deb'
+    },
+    nsis: { ...config.nsis, artifactName: name + '-Setup-x64.exe' },
+    portable: { artifactName: name + '-Portable-x64.exe' },
     publish: null,
     electronDist: process.env.FREETUBE_ELECTRON_DIST || undefined
   },
