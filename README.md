@@ -2,7 +2,7 @@
 
 This independent FreeTube fork speeds up quiet pauses and restores your chosen speed when speech resumes.
 
-![Skip silence example showing speech at 1×, a quiet pause at 4× and speech resuming at 1×](docs/silence-skip.svg)
+![Example video in Shaka Player with the SilenceSkip toolbar button, audio graph, threshold, minimum duration, speed and jump controls](docs/silence-player.png)
 
 Open the **waveform button** in the player toolbar and enable **Skip silence**.
 
