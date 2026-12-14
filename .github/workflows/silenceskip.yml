@@ -2,6 +2,9 @@ name: SilenceSkip verification
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - README.md
+      - docs/silence-player.png
   workflow_dispatch:
 
 permissions: {}
@@ -23,11 +26,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          node-version: 24
+          node-version: '24.23.0'
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
         with:
-          version: 11
+          version: '11.29.1'
           cache: false
       - run: pnpm install --frozen-lockfile
       - run: node --test tests/silence.test.mjs tests/release.test.mjs
