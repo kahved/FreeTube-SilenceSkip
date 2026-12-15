@@ -124,7 +124,9 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && inputs.publish
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && github.event.before == '7a206da044d275d32dd00bcaac7d5d2b3315ab01' &&
+        github.event.head_commit.message == 'Publish FreeTube SilenceSkip v0.26.1-skip.13'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -155,7 +157,10 @@ jobs:
           cat > notes.md <<EOF
           This independent FreeTube fork speeds up quiet pauses. Open the waveform button in the player toolbar to enable **Skip silence** and adjust the threshold, minimum duration and speed. Preview and jumps depend on available audio segments.
 
-          The audio preview now follows the playback position as DASH audio buffers ahead.
+          ### Changes
+          - The graph shows eight seconds before and after the playhead when audio data is available. DASH preview follows playback even when the player buffers far ahead.
+          - Quiet openings can trigger acceleration after the minimum duration. Adjusting the controls no longer requires speech to resume before detecting silence.
+          - Windows builds now ship as a portable ZIP only.
 
           - **Windows x64** — extract the entire Portable ZIP and run FreeTube SilenceSkip.exe.
           - **Linux x64** — choose the AppImage or the Debian package.
@@ -174,3 +179,15 @@ jobs:
           } >> notes.md
           gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FreeTube SilenceSkip $version" --notes-file notes.md --draft
           gh release edit "$tag" --draft=false
+          gh release view "$tag" --json assets,isDraft,body,url > published.json
+          python3 - "${files[@]}" <<'PY'
+          import json, sys
+          from pathlib import Path
+          release = json.loads(Path("published.json").read_text())
+          assert not release["isDraft"]
+          assert sorted(a["name"] for a in release["assets"]) == sorted(sys.argv[1:])
+          assert release["body"].strip() == Path("notes.md").read_text().strip()
+          for asset in release["assets"]:
+              print(asset["name"], asset["size"])
+          print(release["url"])
+          PY
