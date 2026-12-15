@@ -4,7 +4,7 @@
 
 - Extract the Windows portable ZIP and run FreeTube SilenceSkip.exe. The Setup installer is still available.
 - Verify all four packages with one signed SHA256SUMS manifest. Release notes include a checksum table.
-- Playback is unchanged.
+- Sync FreeTube development through 82a9278, including SABR request, layout and translation changes. Silence detection is unchanged.
 
 ## 0.26.1-skip.11
 

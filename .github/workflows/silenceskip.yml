@@ -38,7 +38,7 @@ jobs:
           version: '11.29.1'
           cache: false
       - run: pnpm install --frozen-lockfile
-      - run: node --test tests/silence.test.mjs tests/release.test.mjs
+      - run: node --test tests/silence.test.mjs tests/release.test.mjs tests/upstream-check.test.mjs
       - run: pnpm run pack
       - run: node _scripts/build-silenceskip.mjs
       - name: Check package names and calculate hashes
@@ -113,7 +113,7 @@ jobs:
           {
             echo '## FreeTube SilenceSkip · verified build provenance'
             echo "[Source commit $GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)"
-            echo "[Changes from upstream]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/44a95d82feaa29721946d5cfb4ffec750292f5f3...$GITHUB_SHA) · [Signed record]($RECORD)"
+            echo "[Changes from upstream]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/82a9278b767dfda132dfabc18c6640fa461707f6...$GITHUB_SHA) · [Signed record]($RECORD)"
             echo
             echo 'Package SHA-256 values'
             echo '```'
@@ -125,7 +125,9 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && inputs.publish
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && github.event.before == '3aee31961a5c1f8b711f846fc113873141fa84b0' &&
+        github.event.head_commit.message == 'Publish FreeTube SilenceSkip v0.26.1-skip.12'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -155,6 +157,8 @@ jobs:
           url="$GITHUB_SERVER_URL/$GH_REPO"
           cat > notes.md <<EOF
           This independent FreeTube fork speeds up quiet pauses. Open the waveform button in the player toolbar to enable **Skip silence** and adjust the threshold, minimum duration and speed. Preview and jumps depend on available audio segments.
+
+          This build includes [FreeTube development at 82a9278](https://github.com/FreeTubeApp/FreeTube/commit/82a9278b767dfda132dfabc18c6640fa461707f6) with SABR, layout and translation updates. Silence detection is unchanged. The portable Windows download is now a ZIP, and SHA256SUMS covers all four packages.
 
           - **Windows x64** — extract the entire Portable ZIP and run FreeTube SilenceSkip.exe, or use the Setup installer.
           - **Linux x64** — choose the AppImage or the Debian package.

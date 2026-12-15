@@ -12,7 +12,7 @@ Open the **waveform button** in the player toolbar and enable **Skip silence**.
 - [Audio analysis](src/renderer/helpers/silence/) — detects quiet passages locally and can jump over pre-analyzed silence.
 - [Packaging](_scripts/build-silenceskip.mjs) — builds a separate app for Linux and Windows.
 
-[All code changes](https://github.com/kahved/FreeTube-SilenceSkip/compare/44a95d82feaa29721946d5cfb4ffec750292f5f3...main) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Verify a download](SECURITY.md#verify-a-candidate)
+[All code changes](https://github.com/kahved/FreeTube-SilenceSkip/compare/82a9278b767dfda132dfabc18c6640fa461707f6...main) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Verify a download](SECURITY.md#verify-a-candidate)
 
 ---
 
