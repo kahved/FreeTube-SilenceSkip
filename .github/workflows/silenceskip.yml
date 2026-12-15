@@ -6,6 +6,11 @@ on:
       - README.md
       - docs/silence-player.png
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish verified v0.26.1-skip.11 packages
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -104,3 +109,48 @@ jobs:
             cat SHA256SUMS-*.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: provenance
+    if: >-
+      github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && github.event.before == '811c64a69bdf1f1aff9e8260abccdfe96c47f8d2' &&
+        github.event.head_commit.message == 'Publish verified FreeTube SilenceSkip v0.26.1-skip.11'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+      attestations: read
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: packages
+      - name: Verify exact files and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cd packages
+          version=0.26.1-skip.11
+          tag="v$version"
+          base="FreeTube-SilenceSkip-$version"
+          files=("$base-amd64.deb" "$base-x86_64.AppImage" "$base-Portable-x64.exe" "$base-Setup-x64.exe" SHA256SUMS-{Linux,Windows}.txt)
+          for file in "${files[@]}"; do
+            gh attestation verify "$file" --repo "$GH_REPO" --source-digest "$GITHUB_SHA" \
+              --source-ref refs/heads/main --signer-workflow "$GH_REPO/.github/workflows/silenceskip.yml"
+          done
+          url="$GITHUB_SERVER_URL/$GH_REPO"
+          cat > notes.md <<EOF
+          This independent FreeTube fork speeds up quiet pauses. Open the waveform button in the player toolbar to enable **Skip silence** and adjust the threshold, minimum duration and speed. Preview and jumps depend on available audio segments.
+
+          - **Windows x64** — choose Portable to run without installing or Setup to install.
+          - **Linux x64** — choose the AppImage or the Debian package.
+
+          [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
+          EOF
+          gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FreeTube SilenceSkip $version" --notes-file notes.md --draft
+          gh release edit "$tag" --draft=false
