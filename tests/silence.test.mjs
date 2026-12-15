@@ -19,7 +19,7 @@ function detect (frames) {
 }
 
 test('preserves margins at both ends', () => {
-  assert.deepEqual(detect([[1, 0.25], [1.25, 0.25]]), [[1.08, 1.42]])
+  assert.deepEqual(detect([[1, 0.75], [1.75, 0.75]]), [[1.5, 2]])
 })
 
 test('either channel interrupts silence', () => {
@@ -114,7 +114,7 @@ test('uses configured dBFS threshold, RMS and minimum duration', () => {
   const run = (threshold, duration) => {
     const ranges = []
     const detector = createDetector(ranges, { threshold, duration })
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 32; i++) {
       detector.feed(i * 0.02, 0.02, [[0.02, 0, 0, 0]])
     }
     detector.flush()
@@ -131,14 +131,14 @@ test('plots exactly eight seconds behind and eight ahead, keeping unknown levels
     id: 3,
     start: 0,
     end: 20,
-    frames: [[1, 0.02, 0.01], [9, 0.02, 0], [16.98, 0.02, 1], [17, 0.02, 0.1]]
+    frames: [[0, 0.02, 0.01], [8, 0.02, 0], [15.98, 0.02, 1], [16, 0.02, 0.1]]
   })
-  const { levels } = timeline.read(9, 3)
-  assert.equal(levels.length, 60)
+  const { levels } = timeline.read(8, 3)
+  assert.equal(levels.length, 120)
   assert.equal(levels[0], -20)
-  assert.equal(levels[30], -Infinity)
-  assert.equal(levels[40], null)
-  assert.equal(levels[59], 0)
+  assert.equal(levels[60], -Infinity)
+  assert.equal(levels[80], null)
+  assert.equal(levels[119], 0)
   assert.ok(timeline.read(2, 4).levels.every(value => value === null))
 })
 
@@ -152,8 +152,8 @@ test('separates speed changes, confirmed jumps and unobserved future audio', () 
   assert.equal(frame.marks.length, 2)
   assert.equal(frame.marks[0].end, 1.3)
   assert.equal(frame.jump.start, 1.4)
-  assert.equal(frame.levels[40], null)
-  assert.equal(timeline.read(3, 1).levels[29], -30)
+  assert.equal(frame.levels[80], null)
+  assert.equal(timeline.read(3, 1).levels[59], -30)
   assert.equal(timeline.read(11, 1).jump, null)
 })
 
@@ -187,7 +187,7 @@ test('track metadata failure does not block live measurement or subsequent reads
   assert.equal(reader.read(), null)
   const timeline = createTimeline()
   timeline.record(1, 0.01, reader.read())
-  assert.equal(timeline.read(1, reader.read()).levels[29], -20)
+  assert.equal(timeline.read(1, reader.read()).levels[59], -20)
   assert.equal(calls, 1)
   now = 300
   assert.equal(reader.read(), 0)
@@ -235,12 +235,12 @@ test('graph bars retain peaks while the current meter follows the last sample', 
   timeline.record(1.94, 1, 1)
   timeline.record(2, 0.001, 1)
   const frame = timeline.read(2, 1)
-  assert.equal(frame.levels[29], 0)
+  assert.equal(frame.levels[59], 0)
   assert.equal(frame.current, -30)
-  assert.equal(frame.levels[30], null)
+  assert.equal(frame.levels[60], null)
 })
 
-test('180 seconds of prefetch cannot evict the upcoming three seconds', t => {
+test('180 seconds of prefetch cannot evict the upcoming eight seconds', t => {
   const previous = globalThis.Worker
   t.after(() => {
     if (previous) {
@@ -277,7 +277,7 @@ test('180 seconds of prefetch cannot evict the upcoming three seconds', t => {
     while (jobs.length) {
       jobs.shift()()
     }
-    assert.deepEqual(timeline.read(time, 1).levels.slice(30), Array(30).fill(-20))
+    assert.deepEqual(timeline.read(time, 1).levels.slice(60), Array(60).fill(-20))
     assert.ok(timeline.read(time, 2).levels.every(value => value === null))
   }
   controller.stop()
@@ -360,4 +360,77 @@ test('quiet startup, slider changes and invalid signals do not require a loud pr
   sample(1060)
   assert.equal(video.playbackRate, 1.25)
   monitor.stop()
+})
+
+test('media-aligned peaks keep their height as the graph scrolls', () => {
+  const timeline = createTimeline()
+  timeline.addSegment({ id: 1, start: 0, end: 20, frames: [[8.01, 0.02, 1], [8.12, 0.01, 0.01]] })
+  const first = timeline.read(8, 1)
+  const moved = timeline.read(8.05, 1)
+  assert.deepEqual(first.levels, moved.levels)
+  assert.deepEqual(timeline.read(8.14, 1).levels.slice(0, -1), first.levels.slice(1))
+})
+
+test('200 ms on each side protects speech and leaves short pauses untouched', () => {
+  const ranges = []
+  const detector = createDetector(ranges, { duration: 200 })
+  detector.feedPower(0, 1, 1)
+  detector.feedPower(1, 1, 0)
+  detector.feedPower(2, 1, 1)
+  detector.feedPower(3, 0.4, 0)
+  detector.flush()
+  assert.deepEqual(ranges, [[1.2, 1.8]])
+})
+
+test('a quiet interval across adjacent DASH segments has only two outer margins', t => {
+  let tick
+  t.mock.method(globalThis, 'setInterval', callback => { tick = callback })
+  const timeline = createTimeline()
+  for (const start of [1.5, 1]) {
+    timeline.addSegment({ id: 2, start, end: start + 0.5, frames: [[start, 0.5, 0]] })
+  }
+  const video = {
+    currentTime: 1.19, readyState: 4, paused: false,
+    buffered: { length: 1, start: () => 0, end: () => 5 }
+  }
+  const controller = createSilenceSkip(video, () => 2, () => true,
+    { duration: 200, instant: true }, undefined, timeline)
+  controller.start()
+  tick()
+  assert.equal(video.currentTime, 1.19)
+  video.currentTime = 1.2
+  tick()
+  assert.equal(video.currentTime, 1.8)
+  controller.stop()
+})
+
+test('accelerated playback returns to the original rate before the next voice', t => {
+  let tick
+  let restore
+  t.mock.method(globalThis, 'setInterval', callback => { tick = callback })
+  t.mock.method(globalThis, 'setTimeout', (callback, ms) => {
+    assert.ok(Math.abs(ms - 10) < 0.001)
+    restore = callback
+    return 1
+  })
+  const timeline = createTimeline()
+  timeline.addSegment({ id: 1, start: 1, end: 2, frames: [[1, 1, 0]] })
+  const video = {
+    currentTime: 1.19, readyState: 4, paused: false, playbackRate: 1.25,
+    addEventListener() {}, removeEventListener() {}
+  }
+  const controller = createSilenceSkip(video, () => 1, () => true,
+    { duration: 200, instant: false, speed: 4 }, undefined, timeline)
+  controller.start()
+  tick()
+  assert.equal(video.playbackRate, 1.25)
+  video.currentTime = 1.2
+  tick()
+  assert.equal(video.playbackRate, 4)
+  video.currentTime = 1.76
+  tick()
+  video.currentTime = 1.8
+  restore()
+  assert.equal(video.playbackRate, 1.25)
+  controller.stop()
 })

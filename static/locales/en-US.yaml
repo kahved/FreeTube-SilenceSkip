@@ -477,7 +477,7 @@ Settings:
       Missing: No data
       Seconds: s
     Silence Threshold: Silence threshold
-    Silence Duration: Minimum silence duration
+    Silence Duration: Silence buffer per side
     Silence Speed: Playback speed during silence
     Scroll Playback Rate Over Video Player: Scroll Playback Rate Over Video Player
     Skip by Scrolling Over Video Player: Skip by Scrolling Over Video Player

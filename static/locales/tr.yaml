@@ -423,7 +423,7 @@ Settings:
       Missing: Veri yok
       Seconds: sn
     Silence Threshold: Sessizlik eşiği
-    Silence Duration: Minimum sessizlik süresi
+    Silence Duration: Ses öncesi ve sonrası tampon
     Silence Speed: Sessizlikte oynatma hızı
     Scroll Playback Rate Over Video Player: Video Oynatıcı Üzerinde Kaydırma Oynatma Oranı
     Video Playback Rate Interval: Video Oynatma Hızı Aralığı

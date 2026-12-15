@@ -16,22 +16,24 @@
           stroke="#36485c"
           stroke-width="2"
         />
-        <path
-          v-for="(path, index) in bars"
-          :key="index"
-          :d="path"
-          :stroke="colors[index]"
-          :stroke-width="index === 0 ? 3 : 10"
-        />
-        <rect
-          v-for="(mark, index) in actions"
-          :key="mark.kind + index"
-          :x="mark.x"
-          y="200"
-          :width="mark.width"
-          height="16"
-          :fill="mark.kind === 'jump' ? '#f69358' : '#bc9bff'"
-        />
+        <g ref="waveform">
+          <path
+            v-for="(path, index) in bars"
+            :key="index"
+            :d="path"
+            :stroke="colors[index]"
+            :stroke-width="index === 0 ? 1.5 : 5"
+          />
+          <rect
+            v-for="(mark, index) in actions"
+            :key="mark.kind + index"
+            :x="mark.x"
+            y="200"
+            :width="mark.width"
+            height="16"
+            :fill="mark.kind === 'jump' ? '#f69358' : '#bc9bff'"
+          />
+        </g>
       </svg>
       <i
         class="thresholdLine"
@@ -73,7 +75,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { WINDOW_SECONDS } from '../../helpers/silence/timeline.js'
+import { BAR_COUNT, WINDOW_SECONDS } from '../../helpers/silence/timeline.js'
 
 const props = defineProps({
   readTimeline: { type: Function, required: true },
@@ -89,10 +91,17 @@ const level = ref('—')
 const notice = ref(t('Settings.Player Settings.Silence Graph.Waiting'))
 const jump = ref('')
 const quietMs = ref(null)
-let timer
+const waveform = ref(null)
+const unitsPerSecond = 450 / WINDOW_SECONDS
+let animation
+let lastDraw = -Infinity
+let center = 0
+let playbackTime
 
 function draw() {
   const frame = props.readTimeline()
+  center = frame.center
+  playbackTime = frame.playbackTime
   quietMs.value = frame.quietMs
   const current = frame.current
   const spacing = 900 / frame.levels.length
@@ -106,8 +115,8 @@ function draw() {
   })
   bars.value = paths
   actions.value = frame.marks.map(mark => {
-    const x = Math.max(0, (mark.start - frame.now + WINDOW_SECONDS) * 450 / WINDOW_SECONDS)
-    const right = Math.min(450, (mark.end - frame.now + WINDOW_SECONDS) * 450 / WINDOW_SECONDS)
+    const x = Math.max(0, (mark.start - center + WINDOW_SECONDS) * unitsPerSecond)
+    const right = Math.min(450 + (frame.now - center) * unitsPerSecond, (mark.end - center + WINDOW_SECONDS) * unitsPerSecond)
     return { x, width: Math.max(0, right - x), kind: mark.kind }
   })
   notice.value = ''
@@ -146,11 +155,24 @@ function refresh() {
 }
 
 watch(() => props.threshold, refresh)
-onMounted(() => {
-  timer = setInterval(refresh, 100)
-  refresh()
-})
-onBeforeUnmount(() => clearInterval(timer))
+// Move one SVG group with the media clock. Rebuild paths only on a
+// bin transition or a meter refresh, never on every animation frame.
+function scrollWaveform(timestamp) {
+  animation = requestAnimationFrame(scrollWaveform)
+  if (document.hidden) {
+    return
+  }
+  const time = playbackTime?.() ?? 0
+  if (timestamp - lastDraw >= 100 || Math.abs(time - center) > WINDOW_SECONDS / BAR_COUNT + 1e-6) {
+    refresh()
+    lastDraw = timestamp
+  }
+  const offset = (center - (playbackTime?.() ?? center)) * unitsPerSecond
+  waveform.value?.setAttribute('transform', 'translate(' + offset + ' 0)')
+}
+
+onMounted(() => { animation = requestAnimationFrame(scrollWaveform) })
+onBeforeUnmount(() => cancelAnimationFrame(animation))
 </script>
 
 <style scoped src="./SilenceGraph.css" />

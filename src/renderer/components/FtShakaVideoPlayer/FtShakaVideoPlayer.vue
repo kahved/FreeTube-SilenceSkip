@@ -2746,10 +2746,14 @@ const silenceTimeline = createTimeline()
 // mid-video. No decoding runs while both the menu and skipping are off.
 const recentAudio = []
 const { read: activeAudioId, invalidate: resetAudioId } = createTrackReader(() => player)
+function playbackTime() {
+  return video.value?.currentTime ?? 0
+}
 function readTimeline() {
   const media = video.value
   return {
-    ...silenceTimeline.read(media?.currentTime ?? 0, activeAudioId()),
+    ...silenceTimeline.read(playbackTime(), activeAudioId()),
+    playbackTime,
     muted: media?.muted || media?.volume === 0,
     paused: media?.paused
   }

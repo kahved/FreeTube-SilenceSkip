@@ -1,5 +1,5 @@
 import { createDetector } from './detector.js'
-import { createTimeline, WINDOW_SECONDS, MAX_SEGMENTS } from './timeline.js'
+import { createTimeline, WINDOW_SECONDS } from './timeline.js'
 import { monitorAudio } from './monitor.js'
 
 // The segment boundaries can extend beyond the decoded frames.
@@ -26,10 +26,16 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     boosting = speed != null
     onSpeed(speed)
   }
-  const analyzed = []
+  const analyzed = timeline.segments
+  let restoreTimer
+  function cancelRestore() {
+    clearTimeout(restoreTimer)
+    restoreTimer = undefined
+  }
   let monitor
   let retryAt = 0
   function suspend() {
+    cancelRestore()
     clearInterval(timer)
     timer = undefined
     previousTime = undefined
@@ -37,6 +43,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   }
   let submitted = new WeakSet()
   function onSeek() {
+    cancelRestore()
     submitted = new WeakSet()
     pump()
   }
@@ -74,27 +81,50 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   let pending = 0
   let timer
 
-  function indexSegment(data) {
-    const detected = data.ranges ?? []
-    if (data.decoded) {
+  // A DASH segment boundary is not a speech boundary. Feed adjacent frames
+  // in media order even when the decoder finishes segments out of order.
+  function rebuildRanges() {
+    cancelRestore()
+    ranges.length = 0
+    const tracks = new Map()
+    for (const data of analyzed) {
+      if (!tracks.has(data.id)) {
+        tracks.set(data.id, [])
+      }
+      tracks.get(data.id).push(data)
+    }
+    for (const [id, segments] of tracks) {
+      const detected = []
       const detector = createDetector(detected, settings)
-      for (const [time, duration, power] of data.frames) {
-        detector.feedPower(time, duration, power)
+      for (const data of segments.sort((a, b) => a.start - b.start)) {
+        for (const [time, duration, power] of data.frames) {
+          detector.feedPower(time, duration, power)
+        }
       }
       detector.flush()
-      analyzed.push(data)
-      if (analyzed.length > MAX_SEGMENTS) {
-        analyzed.shift()
+      for (const [start, end] of detected) {
+        ranges.push({ start, end, id })
       }
     }
-    for (const [start, end] of detected) {
-      ranges.push({ start, end, id: data.id })
+  }
+  rebuildRanges()
+
+  // A 20 ms polling interval alone can overshoot the boundary by 100 ms
+  // of media at 5x. Schedule the final fraction against the actual rate.
+  function scheduleRestore(range) {
+    if (!boosting || restoreTimer != null) {
+      return
     }
-    if (ranges.length > 512) {
-      ranges.splice(0, ranges.length - 512)
+    const delay = (range.end - video.currentTime) * 1000 / video.playbackRate
+    if (delay <= 50) {
+      restoreTimer = setTimeout(() => {
+        restoreTimer = undefined
+        if (previousId === range.id && video.currentTime >= range.end - 0.005) {
+          monitor?.restore()
+        }
+      }, Math.max(0, delay))
     }
   }
-  timeline.segments.forEach(indexSegment)
 
   function tick() {
     const time = video.currentTime
@@ -118,6 +148,9 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     if (settings.enabled === false && (covered || range)) {
       return
     }
+    if (!range && restoreTimer != null) {
+      cancelRestore()
+    }
     if (range && settings.instant && canSkip()) {
       monitor?.restore()
     } else if (settings.speed && performance.now() >= retryAt) {
@@ -129,6 +162,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
         monitor ??= monitorAudio(video, settings, speedChanged, timeline.progress)
         if (range) {
           monitor.boost()
+          scheduleRestore(range)
         } else {
           monitor.sample(power => timeline.record(time, power, id))
         }
@@ -165,7 +199,6 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     monitor?.stop()
     monitor = null
     retryAt = 0
-    analyzed.length = 0
     worker?.terminate()
     worker = null
     pending = 0
@@ -193,8 +226,12 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
           pending--
           if (data.decoded) {
             timeline.addSegment(data)
+            rebuildRanges()
+          } else {
+            for (const [start, end] of data.ranges ?? []) {
+              ranges.push({ start, end, id: data.id })
+            }
           }
-          indexSegment(data)
           pump()
         }
       }
@@ -222,9 +259,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     Object.assign(settings, next)
     monitor?.configure()
     if (reindex) {
-      ranges.length = 0
-      analyzed.length = 0
-      timeline.segments.forEach(indexSegment)
+      rebuildRanges()
     }
   }
   return { enqueue, start, stop, pump, configure }

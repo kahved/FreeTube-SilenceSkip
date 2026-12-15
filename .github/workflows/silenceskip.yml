@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish verified v0.26.1-skip.13 packages
+        description: Publish verified v0.26.1-skip.14 packages
         type: boolean
         default: false
 
@@ -124,9 +124,7 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
-       (github.event_name == 'push' && github.event.before == '7a206da044d275d32dd00bcaac7d5d2b3315ab01' &&
-        github.event.head_commit.message == 'Publish FreeTube SilenceSkip v0.26.1-skip.13'))
+      github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -145,7 +143,7 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
-          version=0.26.1-skip.13
+          version=0.26.1-skip.14
           tag="v$version"
           base="FreeTube-SilenceSkip-$version"
           files=("$base-amd64.deb" "$base-x86_64.AppImage" "$base-Portable-x64.zip" SHA256SUMS)
@@ -158,8 +156,8 @@ jobs:
           This independent FreeTube fork speeds up quiet pauses. Open the waveform button in the player toolbar to enable **Skip silence** and adjust the threshold, minimum duration and speed. Preview and jumps depend on available audio segments.
 
           ### Changes
-          - The graph shows eight seconds before and after the playhead when audio data is available. DASH preview follows playback even when the player buffers far ahead.
-          - Quiet openings can trigger acceleration after the minimum duration. Adjusting the controls no longer requires speech to resume before detecting silence.
+          - The graph uses 120 bars aligned to the media clock across the 16-second window.
+          - Pre-analyzed pauses keep the selected buffer on both sides. Live-only detection can wait after speech but cannot anticipate its return.
           - Windows builds now ship as a portable ZIP only.
 
           - **Windows x64** — extract the entire Portable ZIP and run FreeTube SilenceSkip.exe.

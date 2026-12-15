@@ -1,4 +1,6 @@
 export const WINDOW_SECONDS = 8
+export const BAR_COUNT = 120
+const barsPerSecond = BAR_COUNT / (2 * WINDOW_SECONDS)
 export const MAX_SEGMENTS = 24
 
 // Each frame stores media time, duration and mean square power, never raw audio.
@@ -54,17 +56,18 @@ export function createTimeline() {
   }
 
   function read(now, id) {
-    const from = now - WINDOW_SECONDS
-    const until = now + WINDOW_SECONDS
-    const levels = Array(60).fill(null)
-    const barsPerSecond = levels.length / (until - from)
+    // Anchor peaks to fixed media-time bins. Only their screen coordinates move.
+    const center = Math.round(now * barsPerSecond) / barsPerSecond
+    const from = center - WINDOW_SECONDS
+    const until = center + WINDOW_SECONDS
+    const levels = Array(BAR_COUNT).fill(null)
     let current = null
     let latest = -Infinity
     function write(start, end, power) {
       if (start >= until || end <= from || !Number.isFinite(power)) {
         return
       }
-      // Keep the meter independent of the peak shown in each 100 ms bar.
+      // Keep the meter independent of the peak shown in each bar.
       if (start <= now && end >= now - 0.12 && start >= latest) {
         latest = start
         current = power
@@ -99,7 +102,7 @@ export function createTimeline() {
     }
     const marks = actions.filter(a => a.id === id && a.start < now && a.end > from)
     const jump = lastJump?.id === id && now >= lastJump.end && now - lastJump.end < WINDOW_SECONDS ? lastJump : null
-    return { now, levels, marks, jump, quietMs, current: current == null ? null : 10 * Math.log10(current) }
+    return { now, center, levels, marks, jump, quietMs, current: current == null ? null : 10 * Math.log10(current) }
   }
 
   return { segments, addSegment, record, mark, read, progress }

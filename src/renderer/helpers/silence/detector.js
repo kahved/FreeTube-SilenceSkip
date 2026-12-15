@@ -6,14 +6,14 @@ export function meanPower(samples) {
   return energy / samples.length
 }
 
-// Times are in seconds. Never join gaps across missing packets or segments.
+// Times are in seconds. Unknown audio breaks the run of quiet frames.
 export function createDetector(ranges, { threshold = -40, duration = 500 } = {}) {
   const limit = 10 ** (threshold / 10)
-  const margin = Math.min(0.08, duration / 5000)
+  const margin = duration / 1000
   let start
   let end
   function flush() {
-    if (end - start >= duration / 1000 - 1e-6) {
+    if (end - start > 2 * margin + 1e-6) {
       ranges.push([start + margin, end - margin])
     }
     start = undefined
