@@ -6,7 +6,7 @@ const windows = process.platform === 'win32'
 if (!windows && process.platform !== 'linux') throw new Error('Use a Linux or Windows x64 runner')
 const name = `FreeTube-SilenceSkip-${pkg.version}`
 const platform = windows ? Platform.WINDOWS : Platform.LINUX
-const formats = windows ? ['nsis', 'portable'] : ['AppImage', 'deb']
+const formats = windows ? ['nsis', 'zip'] : ['AppImage', 'deb']
 
 await build({
   targets: platform.createTarget(formats, Arch.x64),
@@ -19,7 +19,7 @@ await build({
       artifactName: name + '-amd64.deb'
     },
     nsis: { ...config.nsis, artifactName: name + '-Setup-x64.exe' },
-    portable: { artifactName: name + '-Portable-x64.exe' },
+    win: { ...config.win, artifactName: name + '-Portable-x64.zip' },
     publish: null,
     electronDist: process.env.FREETUBE_ELECTRON_DIST || undefined
   },

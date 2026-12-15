@@ -1,6 +1,12 @@
 # SilenceSkip changelog
 
-## 0.26.1-skip.11 (candidate)
+## 0.26.1-skip.12
+
+- Extract the Windows portable ZIP and run FreeTube SilenceSkip.exe. The Setup installer is still available.
+- Verify all four packages with one signed SHA256SUMS manifest. Release notes include a checksum table.
+- Playback is unchanged.
+
+## 0.26.1-skip.11
 
 - Move packaging to main and use a single numeric suffix for future releases.
 - Verify build provenance and publish the commit, comparison, attestation link and package hashes in the run summary.
