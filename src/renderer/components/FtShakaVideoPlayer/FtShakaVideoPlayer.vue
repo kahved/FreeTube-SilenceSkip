@@ -2756,20 +2756,26 @@ function readTimeline() {
 }
 const silenceSpeed = ref(null)
 function configureSilenceSkip() {
-  silenceSkip?.stop()
-  silenceSkip = null
   if ((!store.getters.getSkipSilence && !silencePreview.value) || !video.value || !player || isLive.value) {
+    silenceSkip?.stop()
+    silenceSkip = null
+    return
+  }
+  const settings = {
+    enabled: store.getters.getSkipSilence,
+    instant: store.getters.getSilenceInstant,
+    threshold: store.getters.getSilenceThreshold,
+    duration: store.getters.getSilenceDuration,
+    speed: store.getters.getSilenceSpeed
+  }
+  if (silenceSkip) {
+    silenceSkip.configure(settings)
     return
   }
   silenceSkip = createSilenceSkip(video.value,
     activeAudioId,
-    () => !isLive.value && canSeek(), {
-      enabled: store.getters.getSkipSilence,
-      instant: store.getters.getSilenceInstant,
-      threshold: store.getters.getSilenceThreshold,
-      duration: store.getters.getSilenceDuration,
-      speed: store.getters.getSilenceSpeed
-    }, speed => { silenceSpeed.value = speed }, silenceTimeline, recentAudio)
+    () => !isLive.value && canSeek(), settings,
+    speed => { silenceSpeed.value = speed }, silenceTimeline, recentAudio)
   silenceSkip.start()
 }
 watch([

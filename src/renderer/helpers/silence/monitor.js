@@ -3,32 +3,36 @@ import { meanPower } from './detector.js'
 // Measure consecutive low-power samples in media time. Do not count a
 // stalled timer, a seek, or a gap in the signal as observed silence.
 export function createQuietTimer(threshold, duration) {
-  const limit = 10 ** (threshold / 10)
+  let limit = 10 ** (threshold / 10)
   let start
   let previous
-  let heard = false
+  let peak = 0
   function reset() {
     start = undefined
     previous = undefined
-    heard = false
+    peak = 0
   }
   function update(time, power, rate = 1) {
     if (!Number.isFinite(power) || !(power < limit)) {
       reset()
-      heard = Number.isFinite(power)
-      return 0
-    }
-    if (!heard) {
       return 0
     }
     if (time < previous || time - previous > 0.08 * Math.max(1, rate)) {
-      start = undefined
+      reset()
     }
+    peak = Math.max(peak, power)
     previous = time
     start ??= time
     return Math.min(duration, Math.floor((time - start) * 1000 + 1e-6))
   }
-  return { update, reset }
+  function configure(nextThreshold, nextDuration) {
+    limit = 10 ** (nextThreshold / 10)
+    duration = nextDuration
+    if (peak >= limit) {
+      reset()
+    }
+  }
+  return { update, reset, configure }
 }
 
 // Observe only the audio track. Never replace the player's audio output.
@@ -60,6 +64,9 @@ export function monitorAudio(video, settings, onSpeed, progress) {
   }
 
   function boost() {
+    if (baseRate != null && boostedRate !== settings.speed) {
+      restoreSpeed()
+    }
     if (baseRate != null || video.playbackRate <= 0 || video.playbackRate >= settings.speed) {
       return
     }
@@ -104,7 +111,7 @@ export function monitorAudio(video, settings, onSpeed, progress) {
       source.connect(analyser)
     }
     const track = stream.getAudioTracks()[0]
-    if (video.muted || !video.volume || !track || track.muted || track.readyState !== 'live' || context.state !== 'running') {
+    if (!track || !track.enabled || track.muted || track.readyState !== 'live' || context.state !== 'running') {
       restore()
       return
     }
@@ -136,6 +143,12 @@ export function monitorAudio(video, settings, onSpeed, progress) {
   video.addEventListener('pause', reset)
   resume()
   return {
+    configure() {
+      quiet.configure(settings.threshold, settings.duration)
+      if (settings.enabled === false) {
+        restore()
+      }
+    },
     sample,
     boost,
     restore,

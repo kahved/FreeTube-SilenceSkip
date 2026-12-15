@@ -1,3 +1,5 @@
+import { WINDOW_SECONDS } from './timeline.js'
+
 // Shaka can fetch 180 seconds ahead. Keep compressed data until it is
 // close enough to analyse, including when the menu opens mid-playback.
 export function cacheAudio(cache, data, stream, segment, now) {
@@ -21,7 +23,7 @@ export function cacheAudio(cache, data, stream, segment, now) {
   while (bytes > 8 * 1024 * 1024 || cache.length > 96) {
     // Evict played audio first, then the most distant future segment.
     const oldest = cache.reduce((a, b) => a.end < b.end ? a : b)
-    const victim = oldest.end < now - 3 ? oldest : cache.reduce((a, b) => a.start > b.start ? a : b)
+    const victim = oldest.end < now - WINDOW_SECONDS ? oldest : cache.reduce((a, b) => a.start > b.start ? a : b)
     cache.splice(cache.indexOf(victim), 1)
     bytes -= victim.data.byteLength
   }

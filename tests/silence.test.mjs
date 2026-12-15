@@ -1,5 +1,5 @@
 import { cacheAudio } from '../src/renderer/helpers/silence/buffer.js'
-import { createQuietTimer } from '../src/renderer/helpers/silence/monitor.js'
+import { createQuietTimer, monitorAudio } from '../src/renderer/helpers/silence/monitor.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createTrackReader } from '../src/renderer/helpers/silence/track.js'
@@ -125,15 +125,15 @@ test('uses configured dBFS threshold, RMS and minimum duration', () => {
   assert.equal(run(-35, 350), 0)
 })
 
-test('plots exactly three seconds behind and three ahead, keeping unknown levels separate from silence', () => {
+test('plots exactly eight seconds behind and eight ahead, keeping unknown levels separate from silence', () => {
   const timeline = createTimeline()
   timeline.addSegment({
     id: 3,
     start: 0,
-    end: 10,
-    frames: [[1, 0.02, 0.01], [4, 0.02, 0], [6.98, 0.02, 1], [7, 0.02, 0.1]]
+    end: 20,
+    frames: [[1, 0.02, 0.01], [9, 0.02, 0], [16.98, 0.02, 1], [17, 0.02, 0.1]]
   })
-  const { levels } = timeline.read(4, 3)
+  const { levels } = timeline.read(9, 3)
   assert.equal(levels.length, 60)
   assert.equal(levels[0], -20)
   assert.equal(levels[30], -Infinity)
@@ -154,7 +154,7 @@ test('separates speed changes, confirmed jumps and unobserved future audio', () 
   assert.equal(frame.jump.start, 1.4)
   assert.equal(frame.levels[40], null)
   assert.equal(timeline.read(3, 1).levels[29], -30)
-  assert.equal(timeline.read(6, 1).jump, null)
+  assert.equal(timeline.read(11, 1).jump, null)
 })
 
 test('validates AAC configuration and rejects incomplete or unbounded fragments', () => {
@@ -230,7 +230,7 @@ test('changes the minimum duration independently of the dB threshold', () => {
   }
 })
 
-test('100 ms bars retain peaks while the current meter follows the last sample', () => {
+test('graph bars retain peaks while the current meter follows the last sample', () => {
   const timeline = createTimeline()
   timeline.record(1.94, 1, 1)
   timeline.record(2, 0.001, 1)
@@ -293,4 +293,71 @@ test('compressed cache keeps nearby audio within the byte limit', () => {
   }
   assert.equal(cache.length, 8)
   assert.equal(cache[0].start, 0)
+})
+
+test('quiet startup, slider changes and invalid signals do not require a loud primer', t => {
+  const saved = { AudioContext: globalThis.AudioContext, MediaStream: globalThis.MediaStream }
+  t.after(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) {
+        delete globalThis[key]
+      } else {
+        globalThis[key] = value
+      }
+    }
+  })
+  let amplitude = 0
+  const track = { enabled: true, muted: false, readyState: 'live', stop() {} }
+  const stream = { getTracks: () => [track], getAudioTracks: () => [track], getVideoTracks: () => [] }
+  globalThis.MediaStream = class {}
+  globalThis.AudioContext = class {
+    state = 'running'
+    createAnalyser() {
+      return { getFloatTimeDomainData: data => data.fill(amplitude), disconnect() {} }
+    }
+    createMediaStreamSource() {
+      return { connect() {}, disconnect() {} }
+    }
+    async close() {}
+  }
+  const video = {
+    currentTime: 0, playbackRate: 1.25, muted: true, volume: 0,
+    captureStream: () => stream, addEventListener() {}, removeEventListener() {}
+  }
+  const settings = { enabled: true, threshold: -45, duration: 300, speed: 4 }
+  const monitor = monitorAudio(video, settings, () => {}, () => {})
+  function sample(ms) {
+    video.currentTime = ms / 1000
+    monitor.sample(() => {})
+  }
+  for (let ms = 0; ms < 300; ms += 20) {
+    sample(ms)
+    assert.equal(video.playbackRate, 1.25)
+  }
+  sample(300)
+  assert.equal(video.playbackRate, 4)
+  Object.assign(settings, { threshold: -50, speed: 6 })
+  monitor.configure()
+  sample(320)
+  assert.equal(video.playbackRate, 6)
+  settings.duration = 500
+  monitor.configure()
+  for (let ms = 340; ms < 500; ms += 20) {
+    sample(ms)
+    assert.equal(video.playbackRate, 1.25)
+  }
+  sample(500)
+  assert.equal(video.playbackRate, 6)
+  track.muted = true
+  sample(520)
+  assert.equal(video.playbackRate, 1.25)
+  track.muted = false
+  for (let ms = 540; ms <= 1040; ms += 20) {
+    sample(ms)
+  }
+  assert.equal(video.playbackRate, 6)
+  amplitude = 0.2
+  sample(1060)
+  assert.equal(video.playbackRate, 1.25)
+  monitor.stop()
 })

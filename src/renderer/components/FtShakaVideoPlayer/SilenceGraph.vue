@@ -46,9 +46,9 @@
       {{ notice }}
     </div>
     <div class="scale">
-      <span>{{ '−3 ' + seconds }}</span>
+      <span>{{ '−' + WINDOW_SECONDS + ' ' + seconds }}</span>
       <span>{{ t('Settings.Player Settings.Silence Graph.Now') }}</span>
-      <span>{{ '+3 ' + seconds }}</span>
+      <span>{{ '+' + WINDOW_SECONDS + ' ' + seconds }}</span>
     </div>
     <div
       v-if="quietMs != null"
@@ -73,6 +73,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { WINDOW_SECONDS } from '../../helpers/silence/timeline.js'
 
 const props = defineProps({
   readTimeline: { type: Function, required: true },
@@ -105,8 +106,8 @@ function draw() {
   })
   bars.value = paths
   actions.value = frame.marks.map(mark => {
-    const x = Math.max(0, (mark.start - frame.now + 3) * 150)
-    const right = Math.min(450, (mark.end - frame.now + 3) * 150)
+    const x = Math.max(0, (mark.start - frame.now + WINDOW_SECONDS) * 450 / WINDOW_SECONDS)
+    const right = Math.min(450, (mark.end - frame.now + WINDOW_SECONDS) * 450 / WINDOW_SECONDS)
     return { x, width: Math.max(0, right - x), kind: mark.kind }
   })
   notice.value = ''

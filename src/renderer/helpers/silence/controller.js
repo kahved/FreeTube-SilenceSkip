@@ -1,5 +1,5 @@
 import { createDetector } from './detector.js'
-import { createTimeline } from './timeline.js'
+import { createTimeline, WINDOW_SECONDS, MAX_SEGMENTS } from './timeline.js'
 import { monitorAudio } from './monitor.js'
 
 // The segment boundaries can extend beyond the decoded frames.
@@ -50,7 +50,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
       if (pending >= 4) {
         break
       }
-      if (item.stream.id !== id || item.end <= now - 3 || item.start >= now + 6 || submitted.has(item)) {
+      if (item.stream.id !== id || item.end <= now - WINDOW_SECONDS || item.start >= now + WINDOW_SECONDS + 2 || submitted.has(item)) {
         continue
       }
       submitted.add(item)
@@ -83,7 +83,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
       }
       detector.flush()
       analyzed.push(data)
-      if (analyzed.length > 8) {
+      if (analyzed.length > MAX_SEGMENTS) {
         analyzed.shift()
       }
     }
@@ -217,5 +217,15 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
       // Leave the live meter running when a segment cannot be transferred.
     }
   }
-  return { enqueue, start, stop, pump }
+  function configure(next) {
+    const reindex = next.threshold !== settings.threshold || next.duration !== settings.duration
+    Object.assign(settings, next)
+    monitor?.configure()
+    if (reindex) {
+      ranges.length = 0
+      analyzed.length = 0
+      timeline.segments.forEach(indexSegment)
+    }
+  }
+  return { enqueue, start, stop, pump, configure }
 }
