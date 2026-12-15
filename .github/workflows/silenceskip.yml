@@ -177,7 +177,7 @@ jobs:
   repair-release-notes:
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'push' && github.event.before == 'fc1c66e3040546dc6c458093efacff0a155cc9cc'
+      github.event_name == 'push' && github.event.before == '5409df07e735fbb993b0f602d60f357e3e5b58e6'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -190,16 +190,22 @@ jobs:
           set -euo pipefail
           tag=v0.26.1-skip.12
           gh release view "$tag" --json body --jq .body > before.md
+          gh release download "$tag" --pattern SHA256SUMS
+          gh release view "$tag" --json assets --jq '.assets[].name' > assets
           python3 - <<'PY'
           import re
           from pathlib import Path
           old = Path("before.md").read_text()
-          new = old.replace("| Download | SHA-256 |", "| File | SHA-256 |")
-          new = re.sub(r"^\| \[([^\]]+)\]\([^)]+\) \|", r"| `\1` |", new, flags=re.M)
-          hashes = re.findall(r"[0-9a-f]{64}", old)
-          assert len(hashes) == 4 and hashes == re.findall(r"[0-9a-f]{64}", new)
-          assert new.count("| `FreeTube-SilenceSkip-") == 4
-          Path("after.md").write_text(new)
+          names = set(Path("assets").read_text().splitlines())
+          rows = []
+          for line in Path("SHA256SUMS").read_text().splitlines():
+              digest, name = line.split()
+              assert name in names and re.fullmatch("[a-f0-9]{64}", digest)
+              rows.append(f"| `{name}` | `{digest}` |")
+          assert len(rows) == 4
+          intro, header, table = old.partition("### SHA-256")
+          assert header and sorted(re.findall("[0-9a-f]{64}", table)) == sorted(re.findall("[0-9a-f]{64}", "".join(rows)))
+          Path("after.md").write_text(intro + header + "\n\n| File | SHA-256 |\n| --- | --- |\n" + "\n".join(rows) + "\n")
           PY
           gh release edit "$tag" --notes-file after.md
           gh release view "$tag" --json body --jq .body > verified.md
