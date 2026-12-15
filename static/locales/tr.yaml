@@ -406,6 +406,9 @@ Settings:
     Scroll Volume Over Video Player: Ses Düzeyini Video Oynatıcı Üzerinden Kaydır
     Display Play Button In Video Player: Video Oynatıcıda Oynatma Düğmesini Göster
     Fast-Forward / Rewind Interval: Hızlı İleri / Geri Sarma Aralığı
+    Silence Auto: Otomatik eşik (deneysel)
+    Saved Video: Bu videoda kazanılan
+    Saved Total: Toplam kazanç
     Skip Silence: Sessizlikleri atla (deneysel)
     Silence Instant: Önceden algılanan sessizlikleri doğrudan atla
     Silence Graph:

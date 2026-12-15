@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish verified v0.26.1-skip.14 packages
+        description: Publish verified v0.26.1-skip.15 packages
         type: boolean
         default: false
 
@@ -124,9 +124,7 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
-       (github.event_name == 'push' && github.event.before == 'a48c2147d4896974b1556009e015da3f55578ab0' &&
-        github.event.head_commit.message == 'Publish FreeTube SilenceSkip v0.26.1-skip.14'))
+      github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -145,7 +143,7 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
-          version=0.26.1-skip.14
+          version=0.26.1-skip.15
           tag="v$version"
           base="FreeTube-SilenceSkip-$version"
           files=("$base-amd64.deb" "$base-x86_64.AppImage" "$base-Portable-x64.zip" SHA256SUMS)
@@ -158,8 +156,8 @@ jobs:
           This independent FreeTube fork speeds up quiet pauses. Open the waveform button in the player toolbar to enable **Skip silence** and adjust the threshold, minimum duration and speed. Preview and jumps depend on available audio segments.
 
           ### Changes
-          - The graph uses 120 bars aligned to the media clock across the 16-second window.
-          - Pre-analyzed pauses keep the selected buffer on both sides. Live-only detection can wait after speech but cannot anticipate its return.
+          - The player menu includes session and lifetime savings, full-row switches and a redesigned toolbar icon.
+          - Experimental automatic threshold adapts to the current audio. Turn it off to restore your manual setting.
           - Windows builds now ship as a portable ZIP only.
 
           - **Windows x64** — extract the entire Portable ZIP and run FreeTube SilenceSkip.exe.

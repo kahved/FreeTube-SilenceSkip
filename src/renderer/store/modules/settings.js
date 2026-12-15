@@ -295,6 +295,7 @@ const state = {
   videoVolumeMouseScroll: false,
   skipSilence: false,
   silenceInstant: false,
+  silenceAuto: false,
   silenceThreshold: -35,
   silenceDuration: 300,
   silenceSpeed: 4,

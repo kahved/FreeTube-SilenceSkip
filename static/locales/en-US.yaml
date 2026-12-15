@@ -460,6 +460,9 @@ Settings:
       Full Screen (Always On): Full Screen (Always On)
       Tooltip: Most default viewing modes are only applied at the start of each watch session. Changes made during the session persist until it ends. Always-on viewing modes are applied whenever you switch to a new video, regardless of any viewing mode changes made when viewing the previous video.
     Scroll Volume Over Video Player: Scroll Volume Over Video Player
+    Silence Auto: Auto threshold (experimental)
+    Saved Video: Saved this video
+    Saved Total: All time
     Skip Silence: Skip silence (experimental)
     Silence Instant: Jump over pre-analyzed silence
     Silence Graph:

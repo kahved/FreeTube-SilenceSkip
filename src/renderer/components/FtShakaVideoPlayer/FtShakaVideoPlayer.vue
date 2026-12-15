@@ -10,6 +10,8 @@
     <SilenceMenu
       v-if="silenceHost && !isLive"
       :host="silenceHost"
+      :speed="silenceSpeed"
+      :automatic-threshold="automaticThreshold"
       :read-timeline="readTimeline"
       @visibility="silencePreview = $event"
     />
@@ -140,6 +142,7 @@
 import { FontAwesomeIcon, FontAwesomeLayers } from '@fortawesome/vue-fontawesome'
 import shaka from 'shaka-player'
 import { createTrackReader } from '../../helpers/silence/track.js'
+import { createSavings } from '../../helpers/silence/metrics.js'
 import { cacheAudio } from '../../helpers/silence/buffer.js'
 import { createTimeline } from '../../helpers/silence/timeline.js'
 import { createSilenceSkip } from '../../helpers/silence/controller.js'
@@ -2742,6 +2745,9 @@ const initLoadWaitTimeToastAC = new AbortController()
 let silenceSkip
 const silencePreview = ref(false)
 const silenceTimeline = createTimeline()
+const automaticThreshold = ref(null)
+const savings = createSavings(localStorage)
+window.addEventListener('pagehide', savings.flush)
 // Keep a bounded copy of recently buffered audio for opening the graph
 // mid-video. No decoding runs while both the menu and skipping are off.
 const recentAudio = []
@@ -2754,6 +2760,7 @@ function readTimeline() {
   return {
     ...silenceTimeline.read(playbackTime(), activeAudioId()),
     playbackTime,
+    saved: savings.snapshot(),
     muted: media?.muted || media?.volume === 0,
     paused: media?.paused
   }
@@ -2765,10 +2772,13 @@ function configureSilenceSkip() {
     silenceSkip = null
     return
   }
+  const auto = store.getters.getSilenceAuto
+  if (!auto) automaticThreshold.value = null
   const settings = {
+    auto,
     enabled: store.getters.getSkipSilence,
     instant: store.getters.getSilenceInstant,
-    threshold: store.getters.getSilenceThreshold,
+    threshold: automaticThreshold.value ?? store.getters.getSilenceThreshold,
     duration: store.getters.getSilenceDuration,
     speed: store.getters.getSilenceSpeed
   }
@@ -2779,12 +2789,17 @@ function configureSilenceSkip() {
   silenceSkip = createSilenceSkip(video.value,
     activeAudioId,
     () => !isLive.value && canSeek(), settings,
-    speed => { silenceSpeed.value = speed }, silenceTimeline, recentAudio)
+    speed => { silenceSpeed.value = speed }, silenceTimeline, recentAudio, {
+      save: savings.add,
+      threshold: value => { automaticThreshold.value = value }
+    })
   silenceSkip.start()
 }
 watch([
   () => store.getters.getSkipSilence || silencePreview.value,
   () => store.getters.getSkipSilence,
+  () => store.getters.getSilenceAuto,
+  automaticThreshold,
   () => store.getters.getSilenceInstant,
   () => store.getters.getSilenceThreshold,
   () => store.getters.getSilenceDuration,
@@ -3306,6 +3321,8 @@ watch(
 
 onBeforeUnmount(() => {
   silenceSkip?.stop()
+  window.removeEventListener('pagehide', savings.flush)
+  savings.flush()
   silenceSkip = null
   hasLoaded.value = false
   document.body.classList.remove('playerFullWindow')

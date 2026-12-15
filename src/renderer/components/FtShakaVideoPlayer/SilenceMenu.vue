@@ -4,7 +4,7 @@
       ref="trigger"
       type="button"
       class="silenceButton shaka-tooltip"
-      :class="{ enabled: store.getters.getSkipSilence }"
+      :class="{ enabled: store.getters.getSkipSilence, boosting: !!speed }"
       :aria-label="title"
       :title="title"
       :aria-expanded="open"
@@ -22,7 +22,7 @@
         stroke-linecap="round"
         stroke-linejoin="round"
       >
-        <path d="M3 10v4 M7 5v14 M11 8v8 M15 8l4 4-4 4 M22 7v10" />
+        <path d="M2 10v4 M5.5 6v12 M9 3v18 M12.5 8v8 M16 8l4 4-4 4 M22 7v10" />
       </svg>
     </button>
   </Teleport>
@@ -38,21 +38,36 @@
     @wheel.stop
   >
     <SilenceGraph
-      :read-timeline="readTimeline"
-      :threshold="values.Threshold"
+      :read-timeline="readPanel"
+      :threshold="threshold"
       :duration="values.Duration"
     />
-    <label class="mainToggle">
+    <div class="savings">
+      <span>{{ t('Settings.Player Settings.Saved Video') }} <b>{{ formatSaved(saved.video) }}</b></span>
+      <span>{{ t('Settings.Player Settings.Saved Total') }} <b>{{ formatSaved(saved.total) }}</b></span>
+    </div>
+    <button
+      ref="enable"
+      class="switchRow mainToggle"
+      type="button"
+      role="switch"
+      :aria-checked="store.getters.getSkipSilence"
+      @click="store.dispatch('updateSkipSilence', !store.getters.getSkipSilence)"
+    >
       {{ title }}
-      <input
-        ref="enable"
-        type="checkbox"
-        :checked="store.getters.getSkipSilence"
-        @change="store.dispatch('updateSkipSilence', $event.target.checked)"
-      >
-    </label>
+    </button>
+    <button
+      class="switchRow"
+      type="button"
+      role="switch"
+      :aria-checked="auto"
+      @click="store.dispatch('updateSilenceAuto', !auto)"
+    >
+      {{ t('Settings.Player Settings.Silence Auto') }}
+    </button>
     <label
       v-for="field in fields"
+      v-show="field.key !== 'Threshold' || !auto"
       :key="field.key"
       class="setting"
     >
@@ -69,24 +84,28 @@
         @change="store.dispatch('updateSilence' + field.key, values[field.key])"
       >
     </label>
-    <label class="instantToggle">
+    <button
+      class="switchRow"
+      type="button"
+      role="switch"
+      :aria-checked="store.getters.getSilenceInstant"
+      @click="store.dispatch('updateSilenceInstant', !store.getters.getSilenceInstant)"
+    >
       {{ t('Settings.Player Settings.Silence Instant') }}
-      <input
-        type="checkbox"
-        :checked="store.getters.getSilenceInstant"
-        @change="store.dispatch('updateSilenceInstant', $event.target.checked)"
-      >
-    </label>
+    </button>
   </section>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { formatSaved } from '../../helpers/silence/metrics.js'
 import SilenceGraph from './SilenceGraph.vue'
 import store from '../../store/index'
 
 const props = defineProps({
+  speed: { type: Number, default: null },
+  automaticThreshold: { type: Number, default: null },
   host: { type: HTMLElement, required: true },
   readTimeline: { type: Function, required: true }
 })
@@ -102,6 +121,14 @@ const panelObserver = new ResizeObserver(([entry]) => {
 const trigger = useTemplateRef('trigger')
 const enable = useTemplateRef('enable')
 const values = reactive({})
+const auto = computed(() => store.getters.getSilenceAuto)
+const threshold = computed(() => auto.value ? props.automaticThreshold ?? values.Threshold : values.Threshold)
+const saved = reactive({ video: 0, total: 0 })
+function readPanel() {
+  const frame = props.readTimeline()
+  Object.assign(saved, frame.saved)
+  return frame
+}
 const fields = computed(() => [
   { key: 'Threshold', label: t('Settings.Player Settings.Silence Threshold'), min: -65, max: -15, step: 1, unit: ' dBFS' },
   { key: 'Duration', label: t('Settings.Player Settings.Silence Duration'), min: 150, max: 1500, step: 50, unit: ' ms' },

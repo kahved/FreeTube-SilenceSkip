@@ -5,8 +5,11 @@
   background: transparent;
   color: #fff;
   border: 0;
-  padding-inline: 6px;
-  block-size: 36px;
+  padding: 0;
+  margin: 0;
+  line-height: 0;
+  inline-size: 100%;
+  block-size: 100%;
 }
 
 .silenceButton.enabled {
@@ -36,8 +39,8 @@
   cursor: default;
 }
 
-.mainToggle,
-.instantToggle,
+.switchRow,
+.savings,
 .setting span {
   display: flex;
   align-items: center;
@@ -46,8 +49,7 @@
 }
 
 .mainToggle {
-  font-weight: 600;
-  padding-block-end: 10px;
+  margin-block-end: 2px;
   border-block-end: 1px solid #ffffff36;
 }
 
@@ -59,12 +61,6 @@
 .silenceMenu input {
   cursor: pointer;
   margin: 0;
-}
-
-.silenceMenu input[type='checkbox'] {
-  inline-size: 18px;
-  block-size: 18px;
-  flex-shrink: 0;
 }
 
 .silenceMenu input[type='range'] {
@@ -82,4 +78,62 @@
   position: sticky;
   inset-block-start: -14px;
   z-index: 1;
+}
+
+.silenceButton svg {
+  display: block;
+}
+
+.silenceButton.boosting {
+  color: #ffae69;
+}
+
+.savings {
+  padding-block: 8px;
+  border-block: 1px solid #ffffff24;
+  color: #c7d2dd;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+
+.savings b {
+  color: #6ce7c3;
+  font-variant-numeric: tabular-nums;
+}
+
+.switchRow {
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding: 6px 4px;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.switchRow:hover {
+  background: #ffffff0f;
+}
+
+.switchRow:focus-visible {
+  outline: 2px solid #6ce7c3;
+}
+
+.switchRow::after {
+  content: '';
+  flex: 0 0 34px;
+  block-size: 20px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 10px center, white 7px, transparent 7.5px) #596578;
+}
+
+.switchRow[aria-checked='true']::after {
+  background: radial-gradient(circle at 24px center, #102c27 7px, transparent 7.5px) #6ce7c3;
+}
+
+.switchRow.mainToggle {
+  font-weight: 600;
 }

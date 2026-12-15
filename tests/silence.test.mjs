@@ -1,3 +1,4 @@
+import { createCalibration, createSavings, formatSaved } from '../src/renderer/helpers/silence/metrics.js'
 import { cacheAudio } from '../src/renderer/helpers/silence/buffer.js'
 import { createQuietTimer, monitorAudio } from '../src/renderer/helpers/silence/monitor.js'
 import test from 'node:test'
@@ -432,5 +433,95 @@ test('accelerated playback returns to the original rate before the next voice', 
   video.currentTime = 1.8
   restore()
   assert.equal(video.playbackRate, 1.25)
+  controller.stop()
+})
+
+test('savings persist as one counter with batched writes and a fresh session', () => {
+  let now = 0
+  const writes = []
+  const storage = { getItem: () => writes.at(-1), setItem: (_, value) => writes.push(value) }
+  const stats = createSavings(storage, () => now)
+  stats.add(1.25)
+  stats.add(1.75)
+  assert.deepEqual(stats.snapshot(), { video: 3, total: 3 })
+  assert.equal(writes.length, 0)
+  now = 31000
+  stats.add(0.5)
+  assert.deepEqual(writes, ['3500'])
+  stats.add(0.5)
+  stats.flush()
+  stats.flush()
+  assert.deepEqual(writes, ['3500', '4000'])
+  assert.deepEqual(createSavings(storage).snapshot(), { video: 0, total: 4 })
+  assert.equal(formatSaved(3662), '1:01:02')
+  assert.equal(formatSaved(62), '01:02')
+})
+
+test('automatic threshold waits for contrast, limits changes and resets on track switch', () => {
+  const meter = createCalibration()
+  for (let i = 0; i < 60; i++) {
+    assert.equal(meter.sample(i / 10, 0.01, 1, -40), undefined)
+  }
+  let next
+  for (let i = 60; i < 80; i++) {
+    next = meter.sample(i / 10, 1e-6, 1, -40)
+  }
+  assert.equal(next, -43)
+  for (let i = 80; i < 120; i++) {
+    assert.equal(meter.sample(i / 10, i % 2 ? 0.01 : 1e-6, 2, -40), undefined)
+  }
+})
+
+test('speed savings account for base speed and exclude manual seeks', t => {
+  let tick
+  const listeners = {}
+  t.mock.method(globalThis, 'setInterval', callback => { tick = callback })
+  const video = {
+    paused: false, readyState: 4, playbackRate: 2, currentTime: 1,
+    addEventListener(name, callback) { (listeners[name] ??= []).push(callback) },
+    removeEventListener() {}
+  }
+  const timeline = createTimeline()
+  timeline.addSegment({ decoded: true, id: 1, start: 0, end: 12, frames: [[0, 12, 0]] })
+  let saved = 0
+  const controller = createSilenceSkip(video, () => 1, () => true, { speed: 4, duration: 200 },
+    undefined, timeline, [], { save: seconds => { saved += seconds } })
+  controller.start()
+  tick()
+  for (let i = 1; i <= 40; i++) {
+    video.currentTime = 1 + i / 10
+    tick()
+  }
+  assert.ok(Math.abs(saved - 1) < 1e-8)
+  video.currentTime += 0.2
+  listeners.seeking.forEach(run => run())
+  listeners.seeked.forEach(run => run())
+  tick()
+  controller.stop()
+  assert.ok(Math.abs(saved - 1) < 1e-8)
+})
+
+test('only a confirmed jump credits the skipped interval at the original rate', t => {
+  let tick
+  let seeked
+  t.mock.method(globalThis, 'setInterval', callback => { tick = callback })
+  const timeline = createTimeline()
+  timeline.addSegment({ decoded: true, id: 1, start: 0, end: 6.5, frames: [[0, 6.5, 0]] })
+  const video = {
+    paused: false, readyState: 4, playbackRate: 2, currentTime: 2,
+    buffered: { length: 1, start: () => 0, end: () => 7 },
+    addEventListener(name, callback, options) {
+      if (name === 'seeked' && options?.once) seeked = callback
+    },
+    removeEventListener() {}
+  }
+  let saved = 0
+  const controller = createSilenceSkip(video, () => 1, () => true, { instant: true, duration: 500 },
+    undefined, timeline, [], { save: seconds => { saved += seconds } })
+  controller.start()
+  tick()
+  assert.equal(saved, 0)
+  seeked()
+  assert.equal(saved, 2)
   controller.stop()
 })

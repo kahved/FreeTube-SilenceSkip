@@ -72,7 +72,7 @@ export function monitorAudio(video, settings, onSpeed, progress) {
     }
     baseRate = video.playbackRate
     boostedRate = settings.speed
-    onSpeed(boostedRate)
+    onSpeed(boostedRate, baseRate)
     video.playbackRate = boostedRate
   }
 

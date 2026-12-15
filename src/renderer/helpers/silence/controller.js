@@ -1,9 +1,10 @@
+import { createCalibration } from './metrics.js'
 import { createDetector } from './detector.js'
 import { createTimeline, WINDOW_SECONDS } from './timeline.js'
 import { monitorAudio } from './monitor.js'
 
 // The segment boundaries can extend beyond the decoded frames.
-export function hasFrame(frames, time) {
+function frameAt(frames, time) {
   let low = 0
   let high = frames.length
   while (low < high) {
@@ -15,14 +16,39 @@ export function hasFrame(frames, time) {
     }
   }
   const frame = frames[low - 1]
-  return !!frame && time < frame[0] + frame[1] + 0.002
+  return frame && time < frame[0] + frame[1] + 0.002 ? frame : undefined
 }
 
-export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpeed = () => {}, timeline = createTimeline(), cache = []) {
+export function hasFrame(frames, time) {
+  return !!frameAt(frames, time)
+}
+
+export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpeed = () => {}, timeline = createTimeline(), cache = [], events = {}) {
   let previousTime
   let previousId
   let boosting = false
-  function speedChanged(speed) {
+  let stopped = false
+  let baseRate
+  let fastRate
+  const calibration = createCalibration()
+  function observe(time, power, id) {
+    if (!settings.auto) return
+    const threshold = calibration.sample(time, power, id, settings.threshold)
+    if (threshold != null) {
+      events.threshold?.(threshold)
+    }
+  }
+  function credit(time) {
+    const delta = time - previousTime
+    if (boosting && !video.seeking && delta > 0 && delta < 0.35) {
+      timeline.mark(previousTime, time, 'fast', previousId)
+      events.save?.(delta * (1 / baseRate - 1 / fastRate))
+    }
+  }
+  function speedChanged(speed, base) {
+    if (speed == null) credit(video.currentTime)
+    baseRate = base
+    fastRate = speed
     boosting = speed != null
     onSpeed(speed)
   }
@@ -38,11 +64,16 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     cancelRestore()
     clearInterval(timer)
     timer = undefined
-    previousTime = undefined
     monitor?.restore()
+    previousTime = undefined
   }
   let submitted = new WeakSet()
+  function seeking() {
+    previousTime = undefined
+    cancelRestore()
+  }
   function onSeek() {
+    previousTime = undefined
     cancelRestore()
     submitted = new WeakSet()
     pump()
@@ -67,7 +98,9 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     }
   }
   function start() {
+    stopped = false
     video.addEventListener?.('timeupdate', pump)
+    video.addEventListener?.('seeking', seeking)
     video.addEventListener?.('seeked', onSeek)
     video.addEventListener?.('pause', suspend)
     video.addEventListener?.('playing', start)
@@ -138,13 +171,22 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
       monitor.stop()
       monitor = null
     }
-    if (boosting && previousId === id && time > previousTime && time - previousTime < 0.35) {
-      timeline.mark(previousTime, time, 'fast', id)
+    if (previousId === id && video.playbackRate === fastRate) {
+      credit(time)
     }
     previousTime = time
     previousId = id
     const range = ranges.find(r => time >= r.start && time < r.end && r.id === id)
-    const covered = analyzed.some(r => r.id === id && time >= r.start && time < r.end && hasFrame(r.frames, time))
+    let covered = false
+    for (const segment of analyzed) {
+      if (segment.id !== id || time < segment.start || time >= segment.end) continue
+      const frame = frameAt(segment.frames, time)
+      if (frame) {
+        covered = true
+        observe(time, frame[2], id)
+        break
+      }
+    }
     if (settings.enabled === false && (covered || range)) {
       return
     }
@@ -164,7 +206,10 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
           monitor.boost()
           scheduleRestore(range)
         } else {
-          monitor.sample(power => timeline.record(time, power, id))
+          monitor.sample(power => {
+            timeline.record(time, power, id)
+            observe(time, power, id)
+          })
         }
         return
       } catch {
@@ -179,9 +224,11 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     const buffered = video.buffered
     for (let i = 0; i < buffered.length; i++) {
       if (buffered.start(i) <= time && buffered.end(i) >= range.end) {
+        const rate = video.playbackRate
         video.addEventListener?.('seeked', () => {
-          if (Math.abs(video.currentTime - range.end) < 0.15) {
+          if (!stopped && activeId() === id && Math.abs(video.currentTime - range.end) < 0.15) {
             timeline.mark(time, video.currentTime, 'jump', id)
+            events.save?.((video.currentTime - time) / rate)
           }
         }, { once: true })
         video.currentTime = range.end
@@ -191,7 +238,9 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   }
 
   function stop() {
+    stopped = true
     video.removeEventListener?.('timeupdate', pump)
+    video.removeEventListener?.('seeking', seeking)
     video.removeEventListener?.('seeked', onSeek)
     video.removeEventListener?.('pause', suspend)
     video.removeEventListener?.('playing', start)
@@ -256,6 +305,7 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   }
   function configure(next) {
     const reindex = next.threshold !== settings.threshold || next.duration !== settings.duration
+    if (next.auto !== settings.auto) calibration.reset()
     Object.assign(settings, next)
     monitor?.configure()
     if (reindex) {

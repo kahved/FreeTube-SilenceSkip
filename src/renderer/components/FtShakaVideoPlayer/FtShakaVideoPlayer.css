@@ -277,3 +277,13 @@
   background: rgb(0 0 0 / 75%);
   color: #fff;
 }
+
+.ftVideoPlayer :deep(.shaka-controls-button-panel > .ft-silence-host) {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  line-height: 0;
+}

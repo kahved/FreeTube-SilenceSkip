@@ -4,7 +4,7 @@ This independent FreeTube fork speeds up quiet pauses and restores your chosen s
 
 ![Example video in Shaka Player with the SilenceSkip toolbar button, audio graph, threshold, minimum duration, speed and jump controls](docs/silence-player.png)
 
-Open the **waveform button** in the player toolbar and enable **Skip silence**.
+Open the **waveform button** in the player toolbar and enable **Skip silence**. The panel shows estimated time saved for this playback and across sessions. Turn on **Auto threshold** to adapt to the audio, or leave it off for manual control.
 
 ### What changed?
 
