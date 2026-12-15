@@ -140,6 +140,7 @@
 import { FontAwesomeIcon, FontAwesomeLayers } from '@fortawesome/vue-fontawesome'
 import shaka from 'shaka-player'
 import { createTrackReader } from '../../helpers/silence/track.js'
+import { cacheAudio } from '../../helpers/silence/buffer.js'
 import { createTimeline } from '../../helpers/silence/timeline.js'
 import { createSilenceSkip } from '../../helpers/silence/controller.js'
 import SilenceMenu from './SilenceMenu.vue'
@@ -2768,16 +2769,8 @@ function configureSilenceSkip() {
       threshold: store.getters.getSilenceThreshold,
       duration: store.getters.getSilenceDuration,
       speed: store.getters.getSilenceSpeed
-    }, speed => { silenceSpeed.value = speed }, silenceTimeline)
+    }, speed => { silenceSpeed.value = speed }, silenceTimeline, recentAudio)
   silenceSkip.start()
-  const now = video.value.currentTime
-  for (const { data, stream, segment } of recentAudio) {
-    const start = segment.getStartTime()
-    if (segment.getEndTime() < now - 3 || silenceTimeline.segments.some(s => s.id === stream.id && s.start === start)) {
-      continue
-    }
-    silenceSkip.enqueue(data, stream, segment)
-  }
 }
 watch([
   () => store.getters.getSkipSilence || silencePreview.value,
@@ -2849,13 +2842,10 @@ onMounted(async () => {
     player.getNetworkingEngine().registerResponseFilter((type, response, context) => {
       if (type === RequestType.SEGMENT && !isLive.value) {
         const { stream, segment } = context ?? {}
-        if (stream?.type === 'audio' && segment && response.data?.byteLength <= 1048576) {
-          recentAudio.push({ data: response.data.slice(0), stream, segment })
-          if (recentAudio.length > 4) {
-            recentAudio.shift()
-          }
+        if (stream?.type === 'audio') {
+          cacheAudio(recentAudio, response.data, stream, segment, video.value?.currentTime ?? 0)
+          silenceSkip?.pump()
         }
-        silenceSkip?.enqueue(response.data, stream, segment)
       }
     })
   }

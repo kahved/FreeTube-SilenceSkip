@@ -1,3 +1,4 @@
+import { cacheAudio } from '../src/renderer/helpers/silence/buffer.js'
 import { createQuietTimer } from '../src/renderer/helpers/silence/monitor.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -237,4 +238,59 @@ test('100 ms bars retain peaks while the current meter follows the last sample',
   assert.equal(frame.levels[29], 0)
   assert.equal(frame.current, -30)
   assert.equal(frame.levels[30], null)
+})
+
+test('180 seconds of prefetch cannot evict the upcoming three seconds', t => {
+  const previous = globalThis.Worker
+  t.after(() => {
+    if (previous) {
+      globalThis.Worker = previous
+    } else {
+      delete globalThis.Worker
+    }
+  })
+  const jobs = []
+  globalThis.Worker = class {
+    postMessage ({ start, end, id }) {
+      jobs.push(() => this.onmessage({ data: {
+        decoded: true, start, end, id, frames: [[start, end - start, 0.01]]
+      } }))
+    }
+
+    terminate () {}
+  }
+  const cache = []
+  const stream = { id: 1, type: 'audio', mimeType: 'audio/webm', codecs: 'opus' }
+  const timeline = createTimeline()
+  const video = { paused: true, currentTime: 9 }
+  const controller = createSilenceSkip(video, () => 1, () => false, {}, undefined, timeline, cache)
+  for (let start = 0; start < 180; start += 10) {
+    cacheAudio(cache, new ArrayBuffer(32), stream, {
+      getStartTime: () => start, getEndTime: () => start + 10
+    }, 9)
+  }
+  controller.start()
+  assert.equal(jobs.length, 2)
+  for (const time of [9, 19, 99, 169]) {
+    video.currentTime = time
+    controller.pump()
+    while (jobs.length) {
+      jobs.shift()()
+    }
+    assert.deepEqual(timeline.read(time, 1).levels.slice(30), Array(30).fill(-20))
+    assert.ok(timeline.read(time, 2).levels.every(value => value === null))
+  }
+  controller.stop()
+})
+
+test('compressed cache keeps nearby audio within the byte limit', () => {
+  const cache = []
+  const audio = new ArrayBuffer(1024 * 1024)
+  for (let start = 0; start < 12; start++) {
+    cacheAudio(cache, audio, { type: 'audio', id: 1 }, {
+      getStartTime: () => start, getEndTime: () => start + 1
+    }, 0)
+  }
+  assert.equal(cache.length, 8)
+  assert.equal(cache[0].start, 0)
 })

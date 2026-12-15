@@ -18,7 +18,7 @@ export function hasFrame(frames, time) {
   return !!frame && time < frame[0] + frame[1] + 0.002
 }
 
-export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpeed = () => {}, timeline = createTimeline()) {
+export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpeed = () => {}, timeline = createTimeline(), cache = []) {
   let previousTime
   let previousId
   let boosting = false
@@ -35,12 +35,39 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
     previousTime = undefined
     monitor?.restore()
   }
+  let submitted = new WeakSet()
+  function onSeek() {
+    submitted = new WeakSet()
+    pump()
+  }
+  function pump() {
+    if (!cache.length || pending >= 4) {
+      return
+    }
+    const now = video.currentTime
+    const id = activeId()
+    for (const item of cache) {
+      if (pending >= 4) {
+        break
+      }
+      if (item.stream.id !== id || item.end <= now - 3 || item.start >= now + 6 || submitted.has(item)) {
+        continue
+      }
+      submitted.add(item)
+      if (!analyzed.some(s => s.id === id && s.start === item.start)) {
+        enqueue(item.data, item.stream, item.segment)
+      }
+    }
+  }
   function start() {
+    video.addEventListener?.('timeupdate', pump)
+    video.addEventListener?.('seeked', onSeek)
     video.addEventListener?.('pause', suspend)
     video.addEventListener?.('playing', start)
     if (!video.paused && timer == null) {
       timer = setInterval(tick, 20)
     }
+    pump()
   }
   const ranges = []
   let worker
@@ -130,6 +157,8 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
   }
 
   function stop() {
+    video.removeEventListener?.('timeupdate', pump)
+    video.removeEventListener?.('seeked', onSeek)
     video.removeEventListener?.('pause', suspend)
     video.removeEventListener?.('playing', start)
     suspend()
@@ -166,8 +195,8 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
             timeline.addSegment(data)
           }
           indexSegment(data)
+          pump()
         }
-        start()
       }
       const buffer = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength).slice().buffer : data.slice(0)
       worker.postMessage({
@@ -181,9 +210,12 @@ export function createSilenceSkip(video, activeId, canSkip, settings = {}, onSpe
         offset: segment.timestampOffset ?? 0
       }, [buffer])
       pending++
+      if (!video.paused && timer == null) {
+        start()
+      }
     } catch {
       // Leave the live meter running when a segment cannot be transferred.
     }
   }
-  return { enqueue, start, stop }
+  return { enqueue, start, stop, pump }
 }

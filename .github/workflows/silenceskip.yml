@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish verified v0.26.1-skip.12 packages
+        description: Publish verified v0.26.1-skip.13 packages
         type: boolean
         default: false
 
@@ -52,7 +52,7 @@ jobs:
             test "$(dpkg-deb -f "$base-amd64.deb" Package)" = freetube-silenceskip
             sha256sum "$base-amd64.deb" "$base-x86_64.AppImage" > Linux.sha256
           else
-            sha256sum "$base-Setup-x64.exe" "$base-Portable-x64.zip" > Windows.sha256
+            sha256sum "$base-Portable-x64.zip" > Windows.sha256
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -61,7 +61,6 @@ jobs:
           path: |
             build/*.AppImage
             build/*.deb
-            build/*.exe
             build/*.zip
             build/*.sha256
 
@@ -105,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
-          for file in *.AppImage *.deb *.exe *.zip SHA256SUMS; do
+          for file in *.AppImage *.deb *.zip SHA256SUMS; do
             gh attestation verify "$file" --bundle "$BUNDLE" --repo "$GITHUB_REPOSITORY" \
               --source-digest "$GITHUB_SHA" --source-ref refs/heads/main \
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/silenceskip.yml"
@@ -125,9 +124,7 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
-       (github.event_name == 'push' && github.event.before == '3aee31961a5c1f8b711f846fc113873141fa84b0' &&
-        github.event.head_commit.message == 'Publish FreeTube SilenceSkip v0.26.1-skip.12'))
+      github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -146,10 +143,10 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
-          version=0.26.1-skip.12
+          version=0.26.1-skip.13
           tag="v$version"
           base="FreeTube-SilenceSkip-$version"
-          files=("$base-amd64.deb" "$base-x86_64.AppImage" "$base-Portable-x64.zip" "$base-Setup-x64.exe" SHA256SUMS)
+          files=("$base-amd64.deb" "$base-x86_64.AppImage" "$base-Portable-x64.zip" SHA256SUMS)
           for file in "${files[@]}"; do
             gh attestation verify "$file" --repo "$GH_REPO" --source-digest "$GITHUB_SHA" \
               --source-ref refs/heads/main --signer-workflow "$GH_REPO/.github/workflows/silenceskip.yml"
@@ -158,9 +155,9 @@ jobs:
           cat > notes.md <<EOF
           This independent FreeTube fork speeds up quiet pauses. Open the waveform button in the player toolbar to enable **Skip silence** and adjust the threshold, minimum duration and speed. Preview and jumps depend on available audio segments.
 
-          This build includes [FreeTube development at 82a9278](https://github.com/FreeTubeApp/FreeTube/commit/82a9278b767dfda132dfabc18c6640fa461707f6) with SABR, layout and translation updates. Silence detection is unchanged. The portable Windows download is now a ZIP, and SHA256SUMS covers all four packages.
+          The audio preview now follows the playback position as DASH audio buffers ahead.
 
-          - **Windows x64** — extract the entire Portable ZIP and run FreeTube SilenceSkip.exe, or use the Setup installer.
+          - **Windows x64** — extract the entire Portable ZIP and run FreeTube SilenceSkip.exe.
           - **Linux x64** — choose the AppImage or the Debian package.
 
           [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
@@ -168,11 +165,42 @@ jobs:
           {
             echo
             echo '### SHA-256'
-            echo '| Download | SHA-256 |'
+            echo '| File | SHA-256 |'
             echo '| --- | --- |'
             while read -r hash file; do
-              printf '| [%s](%s/releases/download/%s/%s) | `%s` |\n' "$file" "$url" "$tag" "$file" "$hash"
+              printf '| `%s` | `%s` |\n' "$file" "$hash"
             done < SHA256SUMS
           } >> notes.md
           gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FreeTube SilenceSkip $version" --notes-file notes.md --draft
           gh release edit "$tag" --draft=false
+
+  repair-release-notes:
+    if: >-
+      github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' && github.event.before == 'fc1c66e3040546dc6c458093efacff0a155cc9cc'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Replace download links with filenames in the existing checksum table
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=v0.26.1-skip.12
+          gh release view "$tag" --json body --jq .body > before.md
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          old = Path("before.md").read_text()
+          new = old.replace("| Download | SHA-256 |", "| File | SHA-256 |")
+          new = re.sub(r"^\| \[([^\]]+)\]\([^)]+\) \|", r"| `\1` |", new, flags=re.M)
+          hashes = re.findall(r"[0-9a-f]{64}", old)
+          assert len(hashes) == 4 and hashes == re.findall(r"[0-9a-f]{64}", new)
+          assert new.count("| `FreeTube-SilenceSkip-") == 4
+          Path("after.md").write_text(new)
+          PY
+          gh release edit "$tag" --notes-file after.md
+          gh release view "$tag" --json body --jq .body > verified.md
+          python3 -c "from pathlib import Path; assert Path('after.md').read_text().strip() == Path('verified.md').read_text().strip()"
