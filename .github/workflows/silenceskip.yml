@@ -124,7 +124,9 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && inputs.publish
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && github.event.before == 'a48c2147d4896974b1556009e015da3f55578ab0' &&
+        github.event.head_commit.message == 'Publish FreeTube SilenceSkip v0.26.1-skip.14'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
