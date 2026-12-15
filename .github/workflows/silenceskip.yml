@@ -168,6 +168,7 @@ jobs:
             echo '| File | SHA-256 |'
             echo '| --- | --- |'
             while read -r hash file; do
+              file="${file#\*}"
               printf '| `%s` | `%s` |\n' "$file" "$hash"
             done < SHA256SUMS
           } >> notes.md
@@ -177,7 +178,7 @@ jobs:
   repair-release-notes:
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'push' && github.event.before == 'a14a01cede16ad1796fa7ffa9daf10180d3259c4'
+      github.event_name == 'push' && github.event.before == '69ff18924e1aef471a542d599b64dce2e41a9fd9'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -192,7 +193,6 @@ jobs:
           gh release view "$tag" --json body --jq .body > before.md
           gh release download "$tag" --pattern SHA256SUMS
           gh release view "$tag" --json assets --jq '.assets[].name' > assets
-          cat assets SHA256SUMS before.md
           python3 - <<'PY'
           import re
           from pathlib import Path
@@ -201,9 +201,9 @@ jobs:
           rows = []
           for line in Path("SHA256SUMS").read_text().splitlines():
               digest, name = line.split()
+              name = name.removeprefix("*")
               assert re.fullmatch("[a-fA-F0-9]{64}", digest) and re.fullmatch("[A-Za-z0-9_.-]+", name)
-              if name not in names:
-                  print("Check asset name:", name)
+              assert name in names
               rows.append(f"| `{name}` | `{digest}` |")
           assert len(rows) == 4
           intro, header, table = old.partition("### SHA-256")
