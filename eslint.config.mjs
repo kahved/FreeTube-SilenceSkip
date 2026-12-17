@@ -424,6 +424,14 @@ export default defineConfig([
     }
   },
   {
+    files: ['tests/**/*.mjs'],
+    languageOptions: {
+      globals: globals.node,
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+    }
+  },
+  {
     files: ['_scripts/**/*.mjs'],
     languageOptions: {
       globals: globals.node,

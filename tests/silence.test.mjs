@@ -253,9 +253,11 @@ test('180 seconds of prefetch cannot evict the upcoming eight seconds', t => {
   const jobs = []
   globalThis.Worker = class {
     postMessage ({ start, end, id }) {
-      jobs.push(() => this.onmessage({ data: {
-        decoded: true, start, end, id, frames: [[start, end - start, 0.01]]
-      } }))
+      jobs.push(() => this.onmessage({
+        data: {
+          decoded: true, start, end, id, frames: [[start, end - start, 0.01]]
+        }
+      }))
     }
 
     terminate () {}
@@ -308,26 +310,33 @@ test('quiet startup, slider changes and invalid signals do not require a loud pr
     }
   })
   let amplitude = 0
-  const track = { enabled: true, muted: false, readyState: 'live', stop() {} }
+  const track = { enabled: true, muted: false, readyState: 'live', stop () {} }
   const stream = { getTracks: () => [track], getAudioTracks: () => [track], getVideoTracks: () => [] }
   globalThis.MediaStream = class {}
   globalThis.AudioContext = class {
     state = 'running'
-    createAnalyser() {
-      return { getFloatTimeDomainData: data => data.fill(amplitude), disconnect() {} }
+    createAnalyser () {
+      return { getFloatTimeDomainData: data => data.fill(amplitude), disconnect () {} }
     }
-    createMediaStreamSource() {
-      return { connect() {}, disconnect() {} }
+
+    createMediaStreamSource () {
+      return { connect () {}, disconnect () {} }
     }
-    async close() {}
+
+    async close () {}
   }
   const video = {
-    currentTime: 0, playbackRate: 1.25, muted: true, volume: 0,
-    captureStream: () => stream, addEventListener() {}, removeEventListener() {}
+    currentTime: 0,
+    playbackRate: 1.25,
+    muted: true,
+    volume: 0,
+    captureStream: () => stream,
+    addEventListener () {},
+    removeEventListener () {}
   }
   const settings = { enabled: true, threshold: -45, duration: 300, speed: 4 }
   const monitor = monitorAudio(video, settings, () => {}, () => {})
-  function sample(ms) {
+  function sample (ms) {
     video.currentTime = ms / 1000
     monitor.sample(() => {})
   }
@@ -391,7 +400,9 @@ test('a quiet interval across adjacent DASH segments has only two outer margins'
     timeline.addSegment({ id: 2, start, end: start + 0.5, frames: [[start, 0.5, 0]] })
   }
   const video = {
-    currentTime: 1.19, readyState: 4, paused: false,
+    currentTime: 1.19,
+    readyState: 4,
+    paused: false,
     buffered: { length: 1, start: () => 0, end: () => 5 }
   }
   const controller = createSilenceSkip(video, () => 2, () => true,
@@ -417,8 +428,12 @@ test('accelerated playback returns to the original rate before the next voice', 
   const timeline = createTimeline()
   timeline.addSegment({ id: 1, start: 1, end: 2, frames: [[1, 1, 0]] })
   const video = {
-    currentTime: 1.19, readyState: 4, paused: false, playbackRate: 1.25,
-    addEventListener() {}, removeEventListener() {}
+    currentTime: 1.19,
+    readyState: 4,
+    paused: false,
+    playbackRate: 1.25,
+    addEventListener () {},
+    removeEventListener () {}
   }
   const controller = createSilenceSkip(video, () => 1, () => true,
     { duration: 200, instant: false, speed: 4 }, undefined, timeline)
@@ -477,9 +492,12 @@ test('speed savings account for base speed and exclude manual seeks', t => {
   const listeners = {}
   t.mock.method(globalThis, 'setInterval', callback => { tick = callback })
   const video = {
-    paused: false, readyState: 4, playbackRate: 2, currentTime: 1,
-    addEventListener(name, callback) { (listeners[name] ??= []).push(callback) },
-    removeEventListener() {}
+    paused: false,
+    readyState: 4,
+    playbackRate: 2,
+    currentTime: 1,
+    addEventListener (name, callback) { (listeners[name] ??= []).push(callback) },
+    removeEventListener () {}
   }
   const timeline = createTimeline()
   timeline.addSegment({ decoded: true, id: 1, start: 0, end: 12, frames: [[0, 12, 0]] })
@@ -508,12 +526,15 @@ test('only a confirmed jump credits the skipped interval at the original rate', 
   const timeline = createTimeline()
   timeline.addSegment({ decoded: true, id: 1, start: 0, end: 6.5, frames: [[0, 6.5, 0]] })
   const video = {
-    paused: false, readyState: 4, playbackRate: 2, currentTime: 2,
+    paused: false,
+    readyState: 4,
+    playbackRate: 2,
+    currentTime: 2,
     buffered: { length: 1, start: () => 0, end: () => 7 },
-    addEventListener(name, callback, options) {
+    addEventListener (name, callback, options) {
       if (name === 'seeked' && options?.once) seeked = callback
     },
-    removeEventListener() {}
+    removeEventListener () {}
   }
   let saved = 0
   const controller = createSilenceSkip(video, () => 1, () => true, { instant: true, duration: 500 },

@@ -38,7 +38,10 @@ jobs:
           version: '11.29.1'
           cache: false
       - run: pnpm install --frozen-lockfile
-      - run: node --test tests/silence.test.mjs tests/release.test.mjs tests/upstream-check.test.mjs
+      - name: Lint test files
+        run: pnpm exec eslint "tests/**/*.mjs"
+      - name: Run all tests
+        run: node --test "tests/**/*.test.mjs"
       - run: pnpm run pack
       - run: node _scripts/build-silenceskip.mjs
       - name: Check package names and calculate hashes

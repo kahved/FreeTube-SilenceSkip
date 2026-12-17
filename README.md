@@ -18,7 +18,7 @@ Open the **waveform button** in the player toolbar and enable **Skip silence**. 
 ### SilenceSkip file map
 
 <details>
-<summary><strong>37 files</strong> · 25 added · 12 modified</summary>
+<summary><strong>38 files</strong> · 25 added · 13 modified</summary>
 
 Compared with [FreeTube at `82a9278`](https://github.com/FreeTubeApp/FreeTube/tree/82a9278b767dfda132dfabc18c6640fa461707f6). Unchanged files are omitted.
 
@@ -79,6 +79,7 @@ FreeTube-SilenceSkip/
 │   ├── [+] silence.test.mjs
 │   └── [+] upstream-check.test.mjs
 ├── [+] CHANGELOG.md
+├── [M] eslint.config.mjs
 ├── [M] package.json
 ├── [M] README.md
 └── [+] SECURITY.md
