@@ -1,5 +1,12 @@
 # SilenceSkip changelog
 
+## 0.26.1-skip.15
+
+- Optionally mute accelerated pauses while preserving the player's volume and manual mute state.
+- Show estimated time saved per playback and across sessions. Add experimental automatic threshold adjustment.
+- Refresh the waveform icon and switch controls. Keep pre-analyzed jumps alongside the new mute option.
+- Check all test modules with ESLint and run the full test suite before packaging.
+
 ## 0.26.1-skip.12
 
 - Extract the Windows portable ZIP and run FreeTube SilenceSkip.exe. The Setup installer is still available.

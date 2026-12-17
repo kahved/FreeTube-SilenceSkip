@@ -127,7 +127,9 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && inputs.publish
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && github.event.before == '78e4ae064775c7ef1b55f09fe0a55d64b3cd4e7d' &&
+        github.event.head_commit.message == 'Publish FreeTube SilenceSkip v0.26.1-skip.15'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -156,17 +158,30 @@ jobs:
           done
           url="$GITHUB_SERVER_URL/$GH_REPO"
           cat > notes.md <<EOF
-          This independent FreeTube fork speeds up quiet pauses. Open the waveform button in the player toolbar to enable **Skip silence** and adjust the threshold, minimum duration and speed. Preview and jumps depend on available audio segments.
+          **See how much time you save, adapt the silence threshold to each video, and optionally mute fast-forwarded pauses.**
 
-          ### Changes
-          - The player menu includes session and lifetime savings, full-row switches and a redesigned toolbar icon.
-          - Experimental automatic threshold adapts to the current audio. Turn it off to restore your manual setting.
-          - Windows builds now ship as a portable ZIP only.
+          Open the **waveform icon** in the player toolbar and turn on **Skip silence**.
 
-          - **Windows x64** — extract the entire Portable ZIP and run FreeTube SilenceSkip.exe.
-          - **Linux x64** — choose the AppImage or the Debian package.
+          ### What's new
+          - **Mute on boost** silences audio only while SilenceSkip speeds up a pause. It starts off. Your volume stays unchanged, and a player you muted yourself stays muted.
+          - **Auto threshold** (experimental) adapts to the audio as you listen. Switch it off to return to your manual threshold.
+          - **Time saved** shows estimates for the current playback and your lifetime total on this device.
+          - **Player controls** have a redesigned waveform icon and switches you can toggle anywhere on the row. **Jump ahead** and **Mute on boost** share a row when space allows.
 
-          [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
+          ### How jumping works
+          **Jump ahead** still skips directly over pauses identified in advance. Preview and jumping depend on the available audio segments. When preview is unavailable, live detection can still speed up quiet passages.
+
+          ### Downloads
+          Choose one file under **Assets**. This independent fork installs separately from FreeTube.
+
+          - **Windows x64** — extract the entire Portable ZIP, then run **FreeTube SilenceSkip.exe**.
+          - **Debian / Ubuntu amd64** — install the **.deb** package.
+          - **Linux x86_64** — make the **.AppImage** executable and run it.
+
+          ### Verification
+          Both Windows and Linux builds must pass test linting and all 35 automated tests before packaging. GitHub Actions verifies the build provenance of each package and **SHA256SUMS** before publication.
+
+          [Changes since skip.14]($url/compare/v0.26.1-skip.14...$tag) · [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
           EOF
           {
             echo
