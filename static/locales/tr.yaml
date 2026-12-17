@@ -410,6 +410,8 @@ Settings:
     Saved Video: Bu videoda kazanılan
     Saved Total: Toplam kazanç
     Skip Silence: Sessizlikleri atla (deneysel)
+    Silence Jump Short: Doğrudan atla
+    Silence Mute: Hızlanınca sustur
     Silence Instant: Önceden algılanan sessizlikleri doğrudan atla
     Silence Graph:
       Quiet: Eşik altında

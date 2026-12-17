@@ -137,3 +137,14 @@
 .switchRow.mainToggle {
   font-weight: 600;
 }
+
+.silenceOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr));
+  column-gap: 8px;
+}
+
+.silenceOptions .switchRow {
+  gap: 5px;
+  font-size: 13px;
+}

@@ -84,15 +84,28 @@
         @change="store.dispatch('updateSilence' + field.key, values[field.key])"
       >
     </label>
-    <button
-      class="switchRow"
-      type="button"
-      role="switch"
-      :aria-checked="store.getters.getSilenceInstant"
-      @click="store.dispatch('updateSilenceInstant', !store.getters.getSilenceInstant)"
-    >
-      {{ t('Settings.Player Settings.Silence Instant') }}
-    </button>
+    <div class="silenceOptions">
+      <button
+        class="switchRow"
+        type="button"
+        role="switch"
+        :title="t('Settings.Player Settings.Silence Instant')"
+        :aria-label="t('Settings.Player Settings.Silence Instant')"
+        :aria-checked="store.getters.getSilenceInstant"
+        @click="store.dispatch('updateSilenceInstant', !store.getters.getSilenceInstant)"
+      >
+        {{ t('Settings.Player Settings.Silence Jump Short') }}
+      </button>
+      <button
+        class="switchRow"
+        type="button"
+        role="switch"
+        :aria-checked="store.getters.getSilenceMute"
+        @click="store.dispatch('updateSilenceMute', !store.getters.getSilenceMute)"
+      >
+        {{ t('Settings.Player Settings.Silence Mute') }}
+      </button>
+    </div>
   </section>
 </template>
 

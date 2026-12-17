@@ -35,6 +35,12 @@ export function createQuietTimer(threshold, duration) {
   return { update, reset, configure }
 }
 
+// A temporary mute must never become the user's saved player preference.
+const temporaryMutes = new WeakSet()
+export function isSilenceMuted(video) {
+  return temporaryMutes.has(video) && video.muted
+}
+
 // Observe only the audio track. Never replace the player's audio output.
 export function monitorAudio(video, settings, onSpeed, progress) {
   let context
@@ -46,6 +52,21 @@ export function monitorAudio(video, settings, onSpeed, progress) {
   const quiet = createQuietTimer(settings.threshold, settings.duration)
   let analyser
   let samples
+
+  function syncMute() {
+    if (baseRate != null && settings.mute) {
+      if (!video.muted) {
+        temporaryMutes.add(video)
+        video.muted = true
+      }
+    } else if (temporaryMutes.delete(video)) {
+      video.muted = false
+    }
+  }
+
+  function volumeChanged() {
+    if (!video.muted) temporaryMutes.delete(video)
+  }
 
   function restore() {
     quiet.reset()
@@ -59,6 +80,7 @@ export function monitorAudio(video, settings, onSpeed, progress) {
         video.playbackRate = baseRate
       }
       baseRate = undefined
+      syncMute()
       onSpeed(null)
     }
   }
@@ -74,6 +96,7 @@ export function monitorAudio(video, settings, onSpeed, progress) {
     boostedRate = settings.speed
     onSpeed(boostedRate, baseRate)
     video.playbackRate = boostedRate
+    syncMute()
   }
 
   function releaseStream() {
@@ -137,6 +160,7 @@ export function monitorAudio(video, settings, onSpeed, progress) {
     }
   }
 
+  video.addEventListener('volumechange', volumeChanged)
   video.addEventListener('emptied', releaseStream)
   video.addEventListener('playing', resume)
   video.addEventListener('seeking', reset)
@@ -147,6 +171,8 @@ export function monitorAudio(video, settings, onSpeed, progress) {
       quiet.configure(settings.threshold, settings.duration)
       if (settings.enabled === false) {
         restore()
+      } else {
+        syncMute()
       }
     },
     sample,
@@ -154,6 +180,7 @@ export function monitorAudio(video, settings, onSpeed, progress) {
     restore,
     stop() {
       reset()
+      video.removeEventListener('volumechange', volumeChanged)
       video.removeEventListener('playing', resume)
       video.removeEventListener('seeking', reset)
       video.removeEventListener('pause', reset)

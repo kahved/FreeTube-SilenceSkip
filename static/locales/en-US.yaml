@@ -464,6 +464,8 @@ Settings:
     Saved Video: Saved this video
     Saved Total: All time
     Skip Silence: Skip silence (experimental)
+    Silence Jump Short: Jump ahead
+    Silence Mute: Mute on boost
     Silence Instant: Jump over pre-analyzed silence
     Silence Graph:
       Quiet: Below threshold

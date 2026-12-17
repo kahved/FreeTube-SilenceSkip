@@ -1,6 +1,6 @@
 import { createCalibration, createSavings, formatSaved } from '../src/renderer/helpers/silence/metrics.js'
 import { cacheAudio } from '../src/renderer/helpers/silence/buffer.js'
-import { createQuietTimer, monitorAudio } from '../src/renderer/helpers/silence/monitor.js'
+import { createQuietTimer, isSilenceMuted, monitorAudio } from '../src/renderer/helpers/silence/monitor.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createTrackReader } from '../src/renderer/helpers/silence/track.js'
@@ -524,4 +524,29 @@ test('only a confirmed jump credits the skipped interval at the original rate', 
   seeked()
   assert.equal(saved, 2)
   controller.stop()
+})
+
+test('boost mute is opt-in, reversible during playback and preserves manual mute', () => {
+  const video = Object.assign(new EventTarget(), { playbackRate: 1, volume: 0.6, muted: false })
+  const settings = { speed: 4, threshold: -45, duration: 200 }
+  const monitor = monitorAudio(video, settings, () => {}, () => {})
+  monitor.boost()
+  assert.equal(video.muted, false)
+  settings.mute = true
+  monitor.configure()
+  assert.equal(isSilenceMuted(video), true)
+  settings.mute = false
+  monitor.configure()
+  assert.equal(video.muted, false)
+  assert.equal(video.playbackRate, 4)
+  settings.mute = true
+  monitor.configure()
+  video.dispatchEvent(new Event('pause'))
+  assert.equal(video.muted, false)
+  assert.equal(video.volume, 0.6)
+  video.muted = true
+  monitor.boost()
+  assert.equal(isSilenceMuted(video), false)
+  monitor.stop()
+  assert.equal(video.muted, true)
 })

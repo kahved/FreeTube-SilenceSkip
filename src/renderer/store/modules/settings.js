@@ -294,6 +294,7 @@ const state = {
   useSponsorBlock: false,
   videoVolumeMouseScroll: false,
   skipSilence: false,
+  silenceMute: false,
   silenceInstant: false,
   silenceAuto: false,
   silenceThreshold: -35,

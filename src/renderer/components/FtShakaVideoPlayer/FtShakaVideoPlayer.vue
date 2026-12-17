@@ -145,6 +145,7 @@ import { createTrackReader } from '../../helpers/silence/track.js'
 import { createSavings } from '../../helpers/silence/metrics.js'
 import { cacheAudio } from '../../helpers/silence/buffer.js'
 import { createTimeline } from '../../helpers/silence/timeline.js'
+import { isSilenceMuted } from '../../helpers/silence/monitor.js'
 import { createSilenceSkip } from '../../helpers/silence/controller.js'
 import SilenceMenu from './SilenceMenu.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
@@ -1227,7 +1228,7 @@ function updateVolume() {
   } else {
     // If volume isn't muted by dragging the slider, muted and volume values are carried over to next video.
     const volume = video_.volume
-    const muted = video_.muted
+    const muted = video_.muted && !isSilenceMuted(video_)
     sessionStorage.setItem('volume', volume.toString())
     sessionStorage.setItem('muted', String(muted))
   }
@@ -2761,7 +2762,7 @@ function readTimeline() {
     ...silenceTimeline.read(playbackTime(), activeAudioId()),
     playbackTime,
     saved: savings.snapshot(),
-    muted: media?.muted || media?.volume === 0,
+    muted: (media?.muted && !isSilenceMuted(media)) || media?.volume === 0,
     paused: media?.paused
   }
 }
@@ -2777,6 +2778,7 @@ function configureSilenceSkip() {
   const settings = {
     auto,
     enabled: store.getters.getSkipSilence,
+    mute: store.getters.getSilenceMute,
     instant: store.getters.getSilenceInstant,
     threshold: automaticThreshold.value ?? store.getters.getSilenceThreshold,
     duration: store.getters.getSilenceDuration,
@@ -2800,6 +2802,7 @@ watch([
   () => store.getters.getSkipSilence,
   () => store.getters.getSilenceAuto,
   automaticThreshold,
+  () => store.getters.getSilenceMute,
   () => store.getters.getSilenceInstant,
   () => store.getters.getSilenceThreshold,
   () => store.getters.getSilenceDuration,
