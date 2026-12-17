@@ -293,7 +293,7 @@ const state = {
   useRssFeeds: false,
   useSponsorBlock: false,
   videoVolumeMouseScroll: false,
-  skipSilence: false,
+  skipSilence: true,
   silenceMute: false,
   silenceInstant: false,
   silenceAuto: false,

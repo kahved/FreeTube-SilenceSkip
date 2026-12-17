@@ -21,6 +21,7 @@
     "url": "https://github.com/kahved/FreeTube-SilenceSkip/issues"
   },
   "scripts": {
+    "build:silenceskip": "pnpm run pack && node _scripts/build-silenceskip.mjs",
     "build": "pnpm run pack && pnpm run build-release",
     "build:arm64": "pnpm run pack && pnpm run build-release:arm64",
     "build-release": "node _scripts/build.mjs",

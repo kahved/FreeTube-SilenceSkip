@@ -3,11 +3,13 @@
 > [!NOTE]
 > **AI-assisted development** — [kahved](https://github.com/kahved) maintains this fork. OpenAI’s ChatGPT and Codex generated and revised substantial parts of the SilenceSkip code, tests, and build workflows. This disclosure covers the changes made in this fork.
 
+[Download](https://github.com/kahved/FreeTube-SilenceSkip/releases/latest) · [All code changes](https://github.com/kahved/FreeTube-SilenceSkip/compare/82a9278b767dfda132dfabc18c6640fa461707f6...main) · [Build from source](#build-from-source) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Verify downloads](SECURITY.md#verify-a-candidate)
+
 This independent FreeTube fork speeds up quiet pauses and restores your chosen speed when speech resumes.
 
 ![Example video in Shaka Player with the SilenceSkip toolbar button, audio graph, threshold, minimum duration, speed and jump controls](docs/silence-player.png)
 
-Open the **waveform button** in the player toolbar and enable **Skip silence**. The panel shows estimated time saved for this playback and across sessions. Turn on **Auto threshold** to adapt to the audio, or leave it off for manual control.
+**Skip silence** is on by default for new profiles. Open the **waveform button** in the player toolbar to turn it off or adjust the settings. **Mute during speed-up** is optional and starts off. The panel shows estimated time saved for this playback and across sessions. Turn on **Auto threshold** to adapt to the audio, or leave it off for manual control.
 
 ### What changed?
 
@@ -87,7 +89,42 @@ FreeTube-SilenceSkip/
 
 </details>
 
-[All code changes](https://github.com/kahved/FreeTube-SilenceSkip/compare/82a9278b767dfda132dfabc18c6640fa461707f6...main) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Verify a download](SECURITY.md#verify-a-candidate)
+### Build from source
+
+<details>
+<summary><strong>Build on Linux or Windows, or use GitHub Actions in your fork</strong></summary>
+
+Use Git, Node.js 24.23.0 and pnpm 11.29.1 on an x64 machine to match [the build workflow](.github/workflows/silenceskip.yml).
+
+```sh
+git clone https://github.com/kahved/FreeTube-SilenceSkip.git
+cd FreeTube-SilenceSkip
+```
+
+Stay on `main` for the latest changes. To build a specific release, run `git switch --detach v0.26.1-skip.15` (replace the tag as needed) before installing dependencies.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec eslint "tests/**/*.mjs"
+node --test "tests/**/*.test.mjs"
+pnpm run build:silenceskip
+```
+
+On older tags such as `v0.26.1-skip.15`, replace the last command with these two steps.
+
+```sh
+pnpm run pack
+node _scripts/build-silenceskip.mjs
+```
+
+| Build host | Files in `build/` |
+| --- | --- |
+| Windows x64 | Portable ZIP |
+| Linux x86_64 | AppImage and Debian package |
+
+**Build both platforms in your fork** — Enable Actions, open **Actions → SilenceSkip verification → Run workflow**, select `main` and leave **Publish** unchecked. Download the two `packages-*` artifacts from the completed run. Publishing and release attestations are restricted to the maintainer’s repository.
+
+</details>
 
 ---
 

@@ -48,6 +48,22 @@
   gap: 10px;
 }
 
+.silenceControls {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.silenceControls:disabled {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.silenceControls:disabled :is(button, input) {
+  cursor: not-allowed;
+}
+
 .mainToggle {
   margin-block-end: 2px;
   border-block-end: 1px solid #ffffff36;
@@ -104,7 +120,8 @@
 .switchRow {
   inline-size: 100%;
   min-block-size: 36px;
-  padding: 6px 4px;
+  padding-block: 6px;
+  padding-inline: 4px;
   text-align: start;
   background: transparent;
   border: 0;
@@ -114,7 +131,7 @@
   cursor: pointer;
 }
 
-.switchRow:hover {
+.switchRow:where(:enabled):hover {
   background: #ffffff0f;
 }
 
@@ -127,7 +144,7 @@
   flex: 0 0 34px;
   block-size: 20px;
   border-radius: 12px;
-  background: radial-gradient(circle at 10px center, white 7px, transparent 7.5px) #596578;
+  background: radial-gradient(circle at 10px center, #fff 7px, transparent 7.5px) #596578;
 }
 
 .switchRow[aria-checked='true']::after {

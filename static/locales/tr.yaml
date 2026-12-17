@@ -411,7 +411,7 @@ Settings:
     Saved Total: Toplam kazanç
     Skip Silence: Sessizlikleri atla (deneysel)
     Silence Jump Short: Doğrudan atla
-    Silence Mute: Hızlanınca sustur
+    Silence Mute: Hızlandırırken sesi kapat
     Silence Instant: Önceden algılanan sessizlikleri doğrudan atla
     Silence Graph:
       Quiet: Eşik altında

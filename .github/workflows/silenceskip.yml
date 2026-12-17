@@ -16,7 +16,10 @@ permissions: {}
 
 jobs:
   build:
-    if: github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.repository == 'kahved/FreeTube-SilenceSkip' ||
+       (github.event_name == 'workflow_dispatch' && !inputs.publish))
     permissions:
       contents: read
     strategy:
@@ -42,8 +45,7 @@ jobs:
         run: pnpm exec eslint "tests/**/*.mjs"
       - name: Run all tests
         run: node --test "tests/**/*.test.mjs"
-      - run: pnpm run pack
-      - run: node _scripts/build-silenceskip.mjs
+      - run: pnpm run build:silenceskip
       - name: Check package names and calculate hashes
         shell: bash
         run: |
@@ -68,6 +70,7 @@ jobs:
             build/*.sha256
 
   provenance:
+    if: github.repository == 'kahved/FreeTube-SilenceSkip'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -158,13 +161,13 @@ jobs:
           cat > notes.md <<EOF
           **See how much time you save, adapt the silence threshold to each video, and optionally mute fast-forwarded pauses.**
 
-          Open the **waveform icon** in the player toolbar and turn on **Skip silence**.
+          Open the **waveform icon** in the player toolbar to manage **Skip silence**. It starts on for new profiles.
 
           ### What's new
-          - **Mute on boost** silences audio only while SilenceSkip speeds up a pause. It starts off. Your volume stays unchanged, and a player you muted yourself stays muted.
+          - **Mute during speed-up** silences audio only while SilenceSkip speeds up a pause. It starts off. Your volume stays unchanged, and a player you muted yourself stays muted.
           - **Auto threshold** (experimental) adapts to the audio as you listen. Switch it off to return to your manual threshold.
           - **Time saved** shows estimates for the current playback and your lifetime total on this device.
-          - **Player controls** have a redesigned waveform icon and switches you can toggle anywhere on the row. **Jump ahead** and **Mute on boost** share a row when space allows.
+          - **Player controls** have a redesigned waveform icon and switches you can toggle anywhere on the row. **Jump ahead** and **Mute during speed-up** share a row when space allows.
 
           ### How jumping works
           **Jump ahead** still skips directly over pauses identified in advance. Preview and jumping depend on the available audio segments. When preview is unavailable, live detection can still speed up quiet passages.

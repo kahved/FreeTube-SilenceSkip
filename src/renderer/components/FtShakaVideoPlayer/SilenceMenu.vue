@@ -37,15 +37,6 @@
     @dblclick.stop
     @wheel.stop
   >
-    <SilenceGraph
-      :read-timeline="readPanel"
-      :threshold="threshold"
-      :duration="values.Duration"
-    />
-    <div class="savings">
-      <span>{{ t('Settings.Player Settings.Saved Video') }} <b>{{ formatSaved(saved.video) }}</b></span>
-      <span>{{ t('Settings.Player Settings.Saved Total') }} <b>{{ formatSaved(saved.total) }}</b></span>
-    </div>
     <button
       ref="enable"
       class="switchRow mainToggle"
@@ -56,56 +47,71 @@
     >
       {{ title }}
     </button>
-    <button
-      class="switchRow"
-      type="button"
-      role="switch"
-      :aria-checked="auto"
-      @click="store.dispatch('updateSilenceAuto', !auto)"
+    <fieldset
+      class="silenceControls"
+      :disabled="!store.getters.getSkipSilence"
+      :aria-label="title"
     >
-      {{ t('Settings.Player Settings.Silence Auto') }}
-    </button>
-    <label
-      v-for="field in fields"
-      v-show="field.key !== 'Threshold' || !auto"
-      :key="field.key"
-      class="setting"
-    >
-      <span>
-        {{ field.label }}
-        <output>{{ values[field.key] }}{{ field.unit }}</output>
-      </span>
-      <input
-        v-model.number="values[field.key]"
-        type="range"
-        :min="field.min"
-        :max="field.max"
-        :step="field.step"
-        @change="store.dispatch('updateSilence' + field.key, values[field.key])"
-      >
-    </label>
-    <div class="silenceOptions">
+      <SilenceGraph
+        :read-timeline="readPanel"
+        :threshold="threshold"
+        :duration="values.Duration"
+      />
+      <div class="savings">
+        <span>{{ t('Settings.Player Settings.Saved Video') }} <b>{{ formatSaved(saved.video) }}</b></span>
+        <span>{{ t('Settings.Player Settings.Saved Total') }} <b>{{ formatSaved(saved.total) }}</b></span>
+      </div>
       <button
         class="switchRow"
         type="button"
         role="switch"
-        :title="t('Settings.Player Settings.Silence Instant')"
-        :aria-label="t('Settings.Player Settings.Silence Instant')"
-        :aria-checked="store.getters.getSilenceInstant"
-        @click="store.dispatch('updateSilenceInstant', !store.getters.getSilenceInstant)"
+        :aria-checked="auto"
+        @click="store.dispatch('updateSilenceAuto', !auto)"
       >
-        {{ t('Settings.Player Settings.Silence Jump Short') }}
+        {{ t('Settings.Player Settings.Silence Auto') }}
       </button>
-      <button
-        class="switchRow"
-        type="button"
-        role="switch"
-        :aria-checked="store.getters.getSilenceMute"
-        @click="store.dispatch('updateSilenceMute', !store.getters.getSilenceMute)"
+      <label
+        v-for="field in fields"
+        v-show="field.key !== 'Threshold' || !auto"
+        :key="field.key"
+        class="setting"
       >
-        {{ t('Settings.Player Settings.Silence Mute') }}
-      </button>
-    </div>
+        <span>
+          {{ field.label }}
+          <output>{{ values[field.key] }}{{ field.unit }}</output>
+        </span>
+        <input
+          v-model.number="values[field.key]"
+          type="range"
+          :min="field.min"
+          :max="field.max"
+          :step="field.step"
+          @change="store.dispatch('updateSilence' + field.key, values[field.key])"
+        >
+      </label>
+      <div class="silenceOptions">
+        <button
+          class="switchRow"
+          type="button"
+          role="switch"
+          :title="t('Settings.Player Settings.Silence Instant')"
+          :aria-label="t('Settings.Player Settings.Silence Instant')"
+          :aria-checked="store.getters.getSilenceInstant"
+          @click="store.dispatch('updateSilenceInstant', !store.getters.getSilenceInstant)"
+        >
+          {{ t('Settings.Player Settings.Silence Jump Short') }}
+        </button>
+        <button
+          class="switchRow"
+          type="button"
+          role="switch"
+          :aria-checked="store.getters.getSilenceMute"
+          @click="store.dispatch('updateSilenceMute', !store.getters.getSilenceMute)"
+        >
+          {{ t('Settings.Player Settings.Silence Mute') }}
+        </button>
+      </div>
+    </fieldset>
   </section>
 </template>
 
