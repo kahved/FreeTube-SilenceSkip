@@ -1,5 +1,8 @@
 # FreeTube SilenceSkip
 
+> [!NOTE]
+> **AI-assisted development** — [kahved](https://github.com/kahved) maintains this fork. OpenAI’s ChatGPT and Codex generated and revised substantial parts of the SilenceSkip code, tests, and build workflows. This disclosure covers the changes made in this fork.
+
 This independent FreeTube fork speeds up quiet pauses and restores your chosen speed when speech resumes.
 
 ![Example video in Shaka Player with the SilenceSkip toolbar button, audio graph, threshold, minimum duration, speed and jump controls](docs/silence-player.png)
@@ -11,6 +14,77 @@ Open the **waveform button** in the player toolbar and enable **Skip silence**. 
 - [Player menu](src/renderer/components/FtShakaVideoPlayer/SilenceMenu.vue) — adds a level graph and controls for the threshold, minimum pause and speed.
 - [Audio analysis](src/renderer/helpers/silence/) — detects quiet passages locally and can jump over pre-analyzed silence.
 - [Packaging](_scripts/build-silenceskip.mjs) — builds a separate app for Linux and Windows.
+
+### SilenceSkip file map
+
+<details>
+<summary><strong>37 files</strong> · 25 added · 12 modified</summary>
+
+Compared with [FreeTube at `82a9278`](https://github.com/FreeTubeApp/FreeTube/tree/82a9278b767dfda132dfabc18c6640fa461707f6). Unchanged files are omitted.
+
+`[+]` New in this fork · `[M]` Modified from FreeTube
+
+```text
+FreeTube-SilenceSkip/
+├── _scripts/
+│   ├── [+] build-silenceskip.mjs
+│   ├── [M] ebuilder.config.mjs
+│   └── [+] upstream-check.mjs
+├── .github/
+│   └── workflows/
+│       ├── [+] silenceskip.yml
+│       └── [+] upstream-check.yml
+├── docs/
+│   ├── [+] silence-player.png
+│   └── [+] silence-skip.svg
+├── src/
+│   ├── main/
+│   │   └── [M] index.js
+│   └── renderer/
+│       ├── components/
+│       │   └── FtShakaVideoPlayer/
+│       │       ├── [M] FtShakaVideoPlayer.css
+│       │       ├── [M] FtShakaVideoPlayer.vue
+│       │       ├── [+] SilenceGraph.css
+│       │       ├── [+] SilenceGraph.vue
+│       │       ├── [+] SilenceMenu.css
+│       │       └── [+] SilenceMenu.vue
+│       ├── helpers/
+│       │   ├── player/
+│       │   │   └── [M] utils.js
+│       │   └── silence/
+│       │       ├── [+] aac.js
+│       │       ├── [+] buffer.js
+│       │       ├── [+] controller.js
+│       │       ├── [+] detector.js
+│       │       ├── [+] metrics.js
+│       │       ├── [+] monitor.js
+│       │       ├── [+] releases.js
+│       │       ├── [+] timeline.js
+│       │       ├── [+] track.js
+│       │       └── [+] worker.js
+│       ├── store/
+│       │   └── modules/
+│       │       └── [M] settings.js
+│       ├── views/
+│       │   └── About/
+│       │       └── [M] About.vue
+│       └── [M] App.vue
+├── static/
+│   └── locales/
+│       ├── [M] en-US.yaml
+│       └── [M] tr.yaml
+├── tests/
+│   ├── [+] release.test.mjs
+│   ├── [+] silence.test.mjs
+│   └── [+] upstream-check.test.mjs
+├── [+] CHANGELOG.md
+├── [M] package.json
+├── [M] README.md
+└── [+] SECURITY.md
+```
+
+</details>
 
 [All code changes](https://github.com/kahved/FreeTube-SilenceSkip/compare/82a9278b767dfda132dfabc18c6640fa461707f6...main) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Verify a download](SECURITY.md#verify-a-candidate)
 
