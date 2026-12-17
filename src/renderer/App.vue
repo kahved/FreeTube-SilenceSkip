@@ -31,17 +31,7 @@
           @click="handleUpdateBannerClick"
         />
       </div>
-      <RouterView
-        v-slot="{ Component }"
-        class="routerView"
-      >
-        <Transition
-          mode="out-in"
-          name="fade"
-        >
-          <component :is="Component" />
-        </Transition>
-      </RouterView>
+      <Workspace />
     </FtFlexBox>
     <FtPrompt
       v-if="showReleaseNotes"
@@ -110,6 +100,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 
 import FtFlexBox from './components/ft-flex-box/ft-flex-box.vue'
+import Workspace from './tabs/Workspace.vue'
 import TopNav from './components/TopNav/TopNav.vue'
 import SideNav from './components/SideNav/SideNav.vue'
 import FtNotificationBanner from './components/FtNotificationBanner/FtNotificationBanner.vue'

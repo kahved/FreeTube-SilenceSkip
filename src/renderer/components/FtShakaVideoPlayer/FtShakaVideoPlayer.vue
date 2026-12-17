@@ -148,7 +148,7 @@ import { createTimeline } from '../../helpers/silence/timeline.js'
 import { isSilenceMuted } from '../../helpers/silence/monitor.js'
 import { createSilenceSkip } from '../../helpers/silence/controller.js'
 import SilenceMenu from './SilenceMenu.vue'
-import { computed, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, onUnmounted, reactive, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 import store from '../../store/index.js'
@@ -1180,6 +1180,7 @@ watch(locale, setLocale)
 // #region video event handlers
 
 function handlePlay() {
+  if (!silenceSkip) configureSilenceSkip()
   if (process.env.IS_ELECTRON) {
     window.ftElectron.startPowerSaveBlocker()
   }
@@ -1190,11 +1191,18 @@ function handlePlay() {
 }
 
 function handlePause() {
+  savings.flush()
+  if (!tabActive.value) configureSilenceSkip()
+  if (anotherPlayerRunning()) return
   stopPowerSaveBlocker()
 
   if ('mediaSession' in navigator) {
     navigator.mediaSession.playbackState = 'paused'
   }
+}
+
+function anotherPlayerRunning() {
+  return Array.from(document.querySelectorAll('video.player')).some(other => other !== video.value && !other.paused)
 }
 
 function handleEnded() {
@@ -2297,6 +2305,7 @@ function blurTooltipButtons() {
  * @param {KeyboardEvent} event
  */
 function keyboardShortcutHandler(event) {
+  if (!tabActive.value) return
   if (!player) {
     return
   }
@@ -2747,6 +2756,7 @@ let silenceSkip
 const silencePreview = ref(false)
 const silenceTimeline = createTimeline()
 const automaticThreshold = ref(null)
+const tabActive = inject('tabActive', ref(true))
 const savings = createSavings(localStorage)
 window.addEventListener('pagehide', savings.flush)
 // Keep a bounded copy of recently buffered audio for opening the graph
@@ -2768,7 +2778,7 @@ function readTimeline() {
 }
 const silenceSpeed = ref(null)
 function configureSilenceSkip() {
-  if ((!store.getters.getSkipSilence && !silencePreview.value) || !video.value || !player || isLive.value) {
+  if ((!tabActive.value && video.value?.paused) || (!store.getters.getSkipSilence && !silencePreview.value) || !video.value || !player || isLive.value) {
     silenceSkip?.stop()
     silenceSkip = null
     return
@@ -2808,6 +2818,7 @@ watch([
   () => store.getters.getSilenceDuration,
   () => store.getters.getSilenceSpeed
 ], configureSilenceSkip)
+watch(tabActive, configureSilenceSkip)
 
 onMounted(async () => {
   const videoElement = video.value
@@ -3328,7 +3339,7 @@ onBeforeUnmount(() => {
   savings.flush()
   silenceSkip = null
   hasLoaded.value = false
-  document.body.classList.remove('playerFullWindow')
+  if (tabActive.value) document.body.classList.remove('playerFullWindow')
 
   document.removeEventListener('keydown', keyboardShortcutHandler)
   document.removeEventListener('fullscreenchange', fullscreenChangeHandler)
@@ -3344,11 +3355,10 @@ onBeforeUnmount(() => {
 
   cleanUpCustomPlayerControls()
 
-  stopPowerSaveBlocker()
   window.removeEventListener('beforeunload', stopPowerSaveBlocker)
-
-  if ('mediaSession' in navigator) {
-    navigator.mediaSession.playbackState = 'none'
+  if (!anotherPlayerRunning()) {
+    stopPowerSaveBlocker()
+    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none'
   }
 
   skippedSponsorBlockSegments.value.forEach(segment => clearTimeout(segment.timeoutId))

@@ -101,6 +101,13 @@ function runApp() {
     showCopyLink: false,
     prepend: (defaultActions, parameters, browserWindow) => [
       {
+        label: 'Open in a New Tab',
+        visible: isFreeTubeUrl(parameters.linkURL) && parameters.linkURL.includes('#/'),
+        click: () => browserWindow.webContents.send(IpcChannels.CHANGE_VIEW, {
+          action: 'open', background: true, path: new URL(parameters.linkURL).hash.slice(1)
+        })
+      },
+      {
         label: 'Open in a New Window',
         // Only show the option for in-app URLs and not external ones
         visible: parameters.linkURL.split('#')[0] === browserWindow.webContents.getURL().split('#')[0],
@@ -2560,7 +2567,7 @@ function runApp() {
             click: (_menuItem, browserWindow, _event) => {
               if (browserWindow == null) { return }
 
-              browserWindow.webContents.navigationHistory.goBack()
+              browserWindow.webContents.send(IpcChannels.CHANGE_VIEW, { action: 'go', offset: -1 })
             },
             type: 'normal',
           },
@@ -2572,7 +2579,7 @@ function runApp() {
                   click: (_menuItem, browserWindow, _event) => {
                     if (browserWindow == null) { return }
 
-                    browserWindow.webContents.navigationHistory.goBack()
+                    browserWindow.webContents.send(IpcChannels.CHANGE_VIEW, { action: 'go', offset: -1 })
                   },
                   visible: false,
                 },
@@ -2584,7 +2591,7 @@ function runApp() {
             click: (_menuItem, browserWindow, _event) => {
               if (browserWindow == null) { return }
 
-              browserWindow.webContents.navigationHistory.goForward()
+              browserWindow.webContents.send(IpcChannels.CHANGE_VIEW, { action: 'go', offset: 1 })
             },
             type: 'normal',
           },
@@ -2596,7 +2603,7 @@ function runApp() {
                   click: (_menuItem, browserWindow, _event) => {
                     if (browserWindow == null) { return }
 
-                    browserWindow.webContents.navigationHistory.goForward()
+                    browserWindow.webContents.send(IpcChannels.CHANGE_VIEW, { action: 'go', offset: 1 })
                   },
                   visible: false,
                 },
@@ -2665,7 +2672,7 @@ function runApp() {
         role: 'window',
         submenu: [
           { role: 'minimize' },
-          { role: 'close' }
+          { role: 'close', accelerator: 'CmdOrCtrl+Shift+W' }
         ]
       },
       ...process.platform === 'darwin'

@@ -1,5 +1,6 @@
 import { createApp } from 'vue'
 import i18n from './i18n/index'
+import { tabCommand } from './tabs/navigation'
 import router from './router/index'
 import store from './store/index'
 import App from './App.vue'
@@ -287,7 +288,8 @@ router.isReady().then(() => {
 // to avoid accessing electron api from web app build
 if (process.env.IS_ELECTRON) {
   window.ftElectron.handleChangeView((route) => {
-    router.push(route)
+    if (route?.action) tabCommand(route)
+    else router.push(route)
   })
 
   window.ftElectron.handleOpenInExternalPlayerResult(

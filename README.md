@@ -11,6 +11,14 @@ This independent FreeTube fork speeds up quiet pauses and restores your chosen s
 
 **Skip silence** is on by default for new profiles. Open the **waveform button** in the player toolbar to turn it off or adjust the settings. **Mute during speed-up** is optional and starts off. The panel shows estimated time saved for this playback and across sessions. Turn on **Auto threshold** to adapt to the audio, or leave it off for manual control.
 
+### Tabs (experimental, on main)
+
+Use **Ctrl+T** to open a tab, **Ctrl+W** to close it and **Ctrl+Shift+T** to reopen it. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle. On macOS use Command for the letter shortcuts. Middle-click or Ctrl-click an internal link to open it in the background. Drag to reorder or right-click a tab for more actions.
+
+Each tab keeps its own history. Opening another video pauses the previous one. Browsing a channel or searching lets audio continue. Up to 20 tabs can stay open. Unvisited pages load on first selection. Inactive pages without playback unload after 15 minutes and reload when selected.
+
+When watch and search history are both enabled, the app saves open page addresses, scroll offsets and playback positions locally for the next launch. Disabling either history clears the saved tab session. This implementation was written independently, inspired by [FreeTube + Tabs](https://github.com/davidmoseler/FreeTubePlusTabs).
+
 ### What changed?
 
 - [Player menu](src/renderer/components/FtShakaVideoPlayer/SilenceMenu.vue) — adds a level graph and controls for the threshold, minimum pause and speed.
@@ -20,7 +28,7 @@ This independent FreeTube fork speeds up quiet pauses and restores your chosen s
 ### SilenceSkip file map
 
 <details>
-<summary><strong>38 files</strong> · 25 added · 13 modified</summary>
+<summary><strong>48 files</strong> · 32 added · 16 modified</summary>
 
 Compared with [FreeTube at `82a9278`](https://github.com/FreeTubeApp/FreeTube/tree/82a9278b767dfda132dfabc18c6640fa461707f6). Unchanged files are omitted.
 
@@ -44,6 +52,8 @@ FreeTube-SilenceSkip/
 │   │   └── [M] index.js
 │   └── renderer/
 │       ├── components/
+│       │   ├── TopNav/
+│       │   │   └── [M] TopNav.vue
 │       │   └── FtShakaVideoPlayer/
 │       │       ├── [M] FtShakaVideoPlayer.css
 │       │       ├── [M] FtShakaVideoPlayer.vue
@@ -68,10 +78,20 @@ FreeTube-SilenceSkip/
 │       ├── store/
 │       │   └── modules/
 │       │       └── [M] settings.js
+│       ├── tabs/
+│       │   ├── [+] navigation.js
+│       │   ├── [+] session.js
+│       │   ├── [+] TabPane.vue
+│       │   ├── [+] Workspace.css
+│       │   ├── [+] workspace.js
+│       │   └── [+] Workspace.vue
 │       ├── views/
+│       │   ├── Watch/
+│       │   │   └── [M] Watch.js
 │       │   └── About/
 │       │       └── [M] About.vue
-│       └── [M] App.vue
+│       ├── [M] App.vue
+│       └── [M] main.js
 ├── static/
 │   └── locales/
 │       ├── [M] en-US.yaml
@@ -79,6 +99,7 @@ FreeTube-SilenceSkip/
 ├── tests/
 │   ├── [+] release.test.mjs
 │   ├── [+] silence.test.mjs
+│   ├── [+] tabs.test.mjs
 │   └── [+] upstream-check.test.mjs
 ├── [+] CHANGELOG.md
 ├── [M] eslint.config.mjs

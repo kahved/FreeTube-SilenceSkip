@@ -123,9 +123,10 @@
 
 <script setup>
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { tabHistory, tabCommand } from '../../tabs/navigation'
+import { useRouter } from 'vue-router'
 
 import FtInput from '../FtInput/FtInput.vue'
 import FtProfileSelector from '../FtProfileSelector/FtProfileSelector.vue'
@@ -141,7 +142,6 @@ import { getClipInvidious, getInvidiousSearchSuggestions } from '../../helpers/a
 
 const { t } = useI18n()
 const router = useRouter()
-const route = useRoute()
 
 const showSearchContainer = ref(true)
 /** @type {import('vue').ShallowRef<string[]>} */
@@ -214,7 +214,7 @@ const forwardText = computed(() => {
 function goToOffset(offset) {
   // no point navigating to the current route
   if (offset !== 0) {
-    router.go(offset)
+    tabCommand({ action: 'go', offset })
   }
 }
 
@@ -225,7 +225,7 @@ function historyBack(offset) {
   if (offset != null) {
     goToOffset(offset)
   } else {
-    router.back()
+    goToOffset(-1)
   }
 }
 
@@ -236,7 +236,7 @@ function historyForward(offset) {
   if (offset != null) {
     goToOffset(offset)
   } else {
-    router.forward()
+    goToOffset(1)
   }
 }
 
@@ -310,52 +310,11 @@ const activeDataListProperties = computed(() => {
 const isArrowBackwardDisabled = ref(true)
 const isArrowForwardDisabled = ref(true)
 
-if (process.env.IS_ELECTRON || 'navigation' in window) {
-  watch(route, () => {
-    setNavigationHistoryDropdownOptions()
-
-    isArrowForwardDisabled.value = !window.navigation.canGoForward
-    isArrowBackwardDisabled.value = !window.navigation.canGoBack
-  }, { deep: true })
-} else {
-  // If the Navigation API isn't supported (Firefox and Safari)
-  // keep the back and forwards buttons always enabled
-  isArrowBackwardDisabled.value = false
-  isArrowForwardDisabled.value = false
-}
-
-let navigationHistoryDropdownActiveEntry = null
-let isLoadingNavigationHistory = false
-let pendingNavigationHistoryLabel = null
-
-async function setNavigationHistoryDropdownOptions() {
-  if (process.env.IS_ELECTRON) {
-    isLoadingNavigationHistory = true
-    const dropdownOptions = await window.ftElectron.getNavigationHistory()
-
-    const activeEntry = dropdownOptions.find(option => option.active)
-
-    if (pendingNavigationHistoryLabel) {
-      activeEntry.label = pendingNavigationHistoryLabel
-    }
-
-    navigationHistoryDropdownOptions.value = dropdownOptions
-    navigationHistoryDropdownActiveEntry = activeEntry
-    isLoadingNavigationHistory = false
-  }
-}
-
-/** @type {import('vue').ComputedRef<string>} */
-const appTitle = computed(() => store.getters.getAppTitle)
-
-watch(appTitle, (value) => {
-  nextTick(() => {
-    if (isLoadingNavigationHistory) {
-      pendingNavigationHistoryLabel = value
-    } else if (navigationHistoryDropdownActiveEntry) {
-      navigationHistoryDropdownActiveEntry.label = value
-    }
-  })
+watch(tabHistory, entries => {
+  if (!entries) return
+  navigationHistoryDropdownOptions.value = entries
+  isArrowForwardDisabled.value = !entries.some(item => item.value > 0)
+  isArrowBackwardDisabled.value = !entries.some(item => item.value < 0)
 })
 
 function toggleSideNav() {

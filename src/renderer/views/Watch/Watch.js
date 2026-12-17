@@ -1,6 +1,6 @@
-import { defineComponent, shallowRef } from 'vue'
-import { isNavigationFailure, NavigationFailureType } from 'vue-router'
-import { mapActions, mapMutations } from 'vuex'
+import { defineComponent, inject, shallowRef } from 'vue'
+import { isNavigationFailure, NavigationFailureType, useRouter } from 'vue-router'
+import { mapActions } from 'vuex'
 import shaka from 'shaka-player'
 import { Utils, YTNodes } from 'youtubei.js'
 import FtLoader from '../../components/FtLoader/FtLoader.vue'
@@ -97,7 +97,9 @@ export default defineComponent({
 
     const liveChat = shallowRef(null)
 
-    return { t, currentLocale: locale, liveChat }
+    const pageRouter = useRouter()
+    const setAppTitle = inject('tabTitle')
+    return { t, currentLocale: locale, liveChat, pageRouter, pageRoute: pageRouter.currentRoute, setAppTitle }
   },
   data: function () {
     return {
@@ -281,7 +283,7 @@ export default defineComponent({
       return JSON.parse(this.$store.getters.getForbiddenTitles.toLowerCase())
     },
     isUserPlaylistRequested: function () {
-      return this.$route.query.playlistType === 'user'
+      return this.pageRoute.query.playlistType === 'user'
     },
     userPlaylistsReady: function () {
       return this.$store.getters.getPlaylistsReady
@@ -338,7 +340,7 @@ export default defineComponent({
     }
   },
   watch: {
-    async $route() {
+    async pageRoute() {
       await this.reloadView()
     },
     userPlaylistsReady() {
@@ -346,7 +348,7 @@ export default defineComponent({
     },
   },
   created: function () {
-    this.videoId = this.$route.params.id
+    this.videoId = this.pageRoute.params.id
     this.activeFormat = this.defaultVideoFormat
     // So that the value for this session remains unchanged even if setting changed
     this.autoplayNextRecommendedVideo = this.autoplayNextRecommendedVideoByDefault
@@ -372,7 +374,7 @@ export default defineComponent({
         }
 
         // react to route changes...
-        this.videoId = this.$route.params.id
+        this.videoId = this.pageRoute.params.id
         this.resetVideoState()
 
         this.firstLoad = true
@@ -1359,13 +1361,13 @@ export default defineComponent({
     },
 
     checkIfPlaylist: function () {
-      if (this.$route.query == null) {
+      if (this.pageRoute.query == null) {
         this.watchingPlaylist = false
         return
       }
 
-      this.playlistId = this.$route.query.playlistId
-      this.playlistItemId = this.$route.query.playlistItemId
+      this.playlistId = this.pageRoute.query.playlistId
+      this.playlistItemId = this.pageRoute.query.playlistItemId
 
       if (this.playlistId == null || this.playlistId.length === 0) {
         this.playlistType = ''
@@ -1394,7 +1396,7 @@ export default defineComponent({
 
       // Still possible to be a user playlist from history
       // (but user playlist could be already removed)
-      this.playlistType = this.$route.query.playlistType
+      this.playlistType = this.pageRoute.query.playlistType
       if (this.playlistType !== 'user') {
         // Remote playlist
         this.playlistItemId = null
@@ -1414,10 +1416,10 @@ export default defineComponent({
     },
 
     checkIfTimestamp: function () {
-      const oneTimeTimestamp = parseInt(this.$route.query.oneTimeTimestamp)
+      const oneTimeTimestamp = parseInt(this.pageRoute.query.oneTimeTimestamp)
       this.oneTimeTimestamp = isNaN(oneTimeTimestamp) || oneTimeTimestamp < 0 ? null : oneTimeTimestamp
 
-      const timestamp = parseInt(this.$route.query.timestamp)
+      const timestamp = parseInt(this.pageRoute.query.timestamp)
       this.timestamp = isNaN(timestamp) || timestamp < 0 ? null : timestamp
     },
 
@@ -1518,7 +1520,7 @@ export default defineComponent({
           if (this.watchingPlaylist) {
             this.$refs.watchVideoPlaylist.playNextVideo()
           } else {
-            this.$router.push({
+            this.pageRouter.push({
               path: `/watch/${nextVideoId}`
             })
             showToast(this.t('Playing Next Video'))
@@ -1547,7 +1549,7 @@ export default defineComponent({
       if (this.watchingPlaylist) {
         this.$refs.watchVideoPlaylist?.playNextVideo()
       } else if (!this.hideRecommendedVideos && this.nextRecommendedVideo) {
-        this.$router.push({
+        this.pageRouter.push({
           path: `/watch/${this.nextRecommendedVideo.videoId}`
         })
         showToast(this.t('Playing Next Video'))
@@ -1983,9 +1985,9 @@ export default defineComponent({
       if (timestamp > 0) {
         // Reload at the middle should restart at current timestamp
         try {
-          await this.$router.replace({
-            path: this.$route.path,
-            query: { ...this.$route.query, oneTimeTimestamp: timestamp },
+          await this.pageRouter.replace({
+            path: this.pageRoute.path,
+            query: { ...this.pageRoute.query, oneTimeTimestamp: timestamp },
           })
         } catch (failure) {
           if (isNavigationFailure(failure, NavigationFailureType.duplicated)) {
@@ -2014,10 +2016,6 @@ export default defineComponent({
       'updateLastViewedPlaylist',
       'updatePlaylistLastPlayedAt',
       'updateSubscriptionDetails',
-    ]),
-
-    ...mapMutations([
-      'setAppTitle'
     ])
   }
 })
