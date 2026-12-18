@@ -46,6 +46,8 @@ jobs:
       - name: Run all tests
         run: node --test "tests/**/*.test.mjs"
       - run: pnpm run build:silenceskip
+        env:
+          BUILD_NUMBER: ${{ runner.os == 'Linux' && format('{0}.{1}', github.run_number, github.run_attempt) || '' }}
       - name: Check package names and calculate hashes
         shell: bash
         run: |
@@ -55,6 +57,9 @@ jobs:
           base="FreeTube-SilenceSkip-$version"
           if [[ "$RUNNER_OS" == Linux ]]; then
             test "$(dpkg-deb -f "$base-amd64.deb" Package)" = freetube-silenceskip
+            actual=$(dpkg-deb -f "$base-amd64.deb" Version)
+            echo "Debian version $actual"
+            [[ "$actual" == *-"$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT" ]]
             sha256sum "$base-amd64.deb" "$base-x86_64.AppImage" > Linux.sha256
           else
             sha256sum "$base-Portable-x64.zip" > Windows.sha256

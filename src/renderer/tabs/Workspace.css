@@ -1,28 +1,59 @@
+:global(.app > .flexBox:has(.tabDock)) {
+  padding-block-start: 36px;
+  min-inline-size: 0;
+}
+
 .tabDock {
-  contain: inline-size;
   display: flex;
-  position: sticky;
+  align-items: center;
+  gap: 4px;
+  position: fixed;
   inset-block-start: 60px;
+  inset-inline: 8px;
+  block-size: 36px;
+  padding-inline: 4px;
   z-index: 3;
-  background: var(--card-bg-color);
-  border-radius: 8px;
-  box-shadow: 0 1px 4px var(--primary-shadow-color);
+  background: color-mix(in srgb, var(--primary-text-color) 8%, var(--card-bg-color));
+  border-radius: 6px;
+}
+
+@media (width > 680px) {
+  :global(.app > .flexBox:has(.tabDock)) {
+    margin-block-start: 0;
+  }
+
+  .tabDock {
+    inset-inline: 90px 10px;
+  }
+
+  :global(.app.hideLabelsSideBar .tabDock) {
+    inset-inline-start: 70px;
+  }
+
+  :global(.app.isSideNavOpen .tabDock) {
+    inset-inline-start: 210px;
+  }
+}
+
+:global(body:has([data-tab-pane]:not([inert]) .fullWindow) .tabDock) {
+  display: none;
 }
 
 .tabRail {
   display: flex;
-  flex: 1;
+  gap: 4px;
   min-inline-size: 0;
   overflow-inline: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
 .tabItem {
   display: flex;
-  flex: 1 0 125px;
-  max-inline-size: 230px;
+  flex: 0 0 200px;
   min-inline-size: 0;
-  border-inline-end: 1px solid color-mix(in srgb, currentcolor 14%, transparent);
+  block-size: 30px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--card-bg-color) 48%, transparent);
 }
 
 .tabDock button {
@@ -33,16 +64,12 @@
   font: inherit;
   font-size: 14px;
   padding-inline: 9px;
-  min-block-size: 36px;
-}
-
-.tabDock > .addTab:where(:hover),
-.tabMenu button:where(:hover) {
-  background: color-mix(in srgb, currentcolor 12%, transparent);
+  outline-offset: -2px;
 }
 
 .tabDock .tabName {
   flex: 1;
+  min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -50,18 +77,39 @@
 }
 
 .tabDock .addTab {
+  flex: none;
   font-size: 21px;
-  inline-size: 40px;
+  inline-size: 30px;
+  block-size: 30px;
+  padding: 0;
+  border-radius: 5px;
+}
+
+.tabItem > button:where(:last-child) {
+  align-self: center;
+  margin-inline-end: 4px;
+  padding: 0;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 6px;
+  font-size: 17px;
+}
+
+.tabItem > button:where(:last-child:hover),
+.tabDock > .addTab:where(:hover),
+.tabMenu button:where(:hover) {
+  background: color-mix(in srgb, currentcolor 7%, transparent);
 }
 
 .chosen {
-  background: color-mix(in srgb, var(--primary-color) 15%, transparent);
-  box-shadow: inset 0 -3px var(--primary-color);
+  background: var(--card-bg-color);
+  box-shadow: inset 0 -2px var(--primary-color);
+  font-weight: 600;
 }
 
-.tabItem:hover,
+.tabItem:has(.tabName:hover),
 .tabItem.target {
-  --tab-shade: color-mix(in srgb, var(--primary-text-color) 9%, transparent);
+  --tab-shade: color-mix(in srgb, var(--primary-text-color) 6%, transparent);
 
   background-image: linear-gradient(var(--tab-shade), var(--tab-shade));
 }
@@ -77,6 +125,7 @@
 }
 
 .tabMenu button {
+  min-block-size: 36px;
   text-align: start;
 }
 
