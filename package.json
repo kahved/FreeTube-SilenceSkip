@@ -2,7 +2,7 @@
   "name": "freetube-silenceskip",
   "productName": "FreeTube SilenceSkip",
   "desktopName": "freetube-silenceskip.desktop",
-  "description": "A private YouTube client",
+  "description": "An independent FreeTube fork with SilenceSkip and tabbed browsing",
   "version": "0.26.1-skip.16",
   "license": "AGPL-3.0-or-later",
   "main": "./dist/main.js",

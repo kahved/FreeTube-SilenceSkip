@@ -1,11 +1,16 @@
-# FreeTube SilenceSkip
+# FreeTube SilenceSkip + Tabs
 
 > [!NOTE]
-> **AI-assisted development** — [kahved](https://github.com/kahved) maintains this fork. OpenAI’s ChatGPT and Codex generated and revised substantial parts of the SilenceSkip code, tests, and build workflows. This disclosure covers the changes made in this fork.
+> **AI-assisted development** — [kahved](https://github.com/kahved) maintains this fork. OpenAI’s ChatGPT and Codex generated and revised substantial parts of the SilenceSkip and Tabs code, tests, and build workflows. This disclosure covers the changes made in this fork.
 
 [Download](https://github.com/kahved/FreeTube-SilenceSkip/releases/latest) · [All code changes](https://github.com/kahved/FreeTube-SilenceSkip/compare/82a9278b767dfda132dfabc18c6640fa461707f6...main) · [Build from source](#build-from-source) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Verify downloads](SECURITY.md#verify-a-candidate)
 
-This independent FreeTube fork speeds up quiet pauses and restores your chosen speed when speech resumes.
+This independent FreeTube fork adds two features:
+
+- **SilenceSkip** speeds through quiet pauses and restores your chosen speed when speech resumes.
+- **[Tabs](#tabs-experimental)** lets you browse channels and search in one tab while listening in another. Each tab keeps its own history.
+
+### SilenceSkip
 
 ![Example video in Shaka Player with the SilenceSkip toolbar button, audio graph, threshold, minimum duration, speed and jump controls](docs/silence-player.png)
 
