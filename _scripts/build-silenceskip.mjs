@@ -4,7 +4,7 @@ import pkg from '../package.json' with { type: 'json' }
 
 const windows = process.platform === 'win32'
 if (!windows && process.platform !== 'linux') throw new Error('Use a Linux or Windows x64 runner')
-const name = `FreeTube-SilenceSkip-${pkg.version}`
+const name = `FreeTube-${pkg.version.replace('-skip.', '-SkipTabs-')}`
 const platform = windows ? Platform.WINDOWS : Platform.LINUX
 const formats = windows ? ['zip'] : ['AppImage', 'deb']
 

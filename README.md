@@ -5,10 +5,32 @@
 
 [Download](https://github.com/kahved/FreeTube-SilenceSkip-Tabs/releases/latest) · [All code changes](https://github.com/kahved/FreeTube-SilenceSkip-Tabs/compare/82a9278b767dfda132dfabc18c6640fa461707f6...main) · [Build from source](#build-from-source) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip-Tabs/actions/workflows/silenceskip.yml) · [Verify downloads](SECURITY.md#verify-a-candidate)
 
-This independent FreeTube fork adds two features:
+Browse in **[Tabs](#tabs-experimental)** while a video plays, and use **[SilenceSkip](#silenceskip)** to speed through quiet pauses automatically.
 
-- **SilenceSkip** speeds through quiet pauses and restores your chosen speed when speech resumes.
-- **[Tabs](#tabs-experimental)** lets you browse channels and search in one tab while listening in another. Each tab keeps its own history.
+### Tabs (experimental)
+
+![Tab bar illustration showing audio playing in a background tab, an active search tab and the new tab button](docs/tabs.svg)
+
+Keep a video playing in one tab while you search or browse a channel in another. Starting a second video pauses the first. Each tab has its own navigation history.
+
+| Action | Mouse or keyboard |
+| --- | --- |
+| Open a tab | **+** or **Ctrl+T** |
+| Open a link in the background | Middle-click or **Ctrl+click** an internal link |
+| Switch tabs | **Ctrl+Tab** or **Ctrl+Shift+Tab** |
+| Close or reopen a tab | **×** or **Ctrl+W** to close, **Ctrl+Shift+T** to reopen |
+| Organize tabs | Drag to reorder or right-click for more actions |
+
+On macOS, use Command for the letter shortcuts.
+
+<details>
+<summary>Memory, session restore and privacy</summary>
+
+Up to 20 tabs can stay open. Unvisited pages load on first selection. Inactive pages without playback unload after 15 minutes and reload when selected.
+
+When watch and search history are both enabled, the app saves open page addresses, scroll offsets and playback positions locally for the next launch. Disabling either history clears the saved tab session. This implementation was written independently, inspired by [FreeTube + Tabs](https://github.com/davidmoseler/FreeTubePlusTabs).
+
+</details>
 
 ### SilenceSkip
 
@@ -16,21 +38,14 @@ This independent FreeTube fork adds two features:
 
 **Skip silence** is on by default for new profiles. Open the **waveform button** in the player toolbar to turn it off or adjust the settings. **Mute during speed-up** is optional and starts off. The panel shows estimated time saved for this playback and across sessions. Turn on **Auto threshold** to adapt to the audio, or leave it off for manual control.
 
-### Tabs (experimental)
-
-Use **Ctrl+T** to open a tab, **Ctrl+W** to close it and **Ctrl+Shift+T** to reopen it. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle. On macOS use Command for the letter shortcuts. Middle-click or Ctrl-click an internal link to open it in the background. Drag to reorder or right-click a tab for more actions.
-
-Each tab keeps its own history. Opening another video pauses the previous one. Browsing a channel or searching lets audio continue. Up to 20 tabs can stay open. Unvisited pages load on first selection. Inactive pages without playback unload after 15 minutes and reload when selected.
-
-When watch and search history are both enabled, the app saves open page addresses, scroll offsets and playback positions locally for the next launch. Disabling either history clears the saved tab session. This implementation was written independently, inspired by [FreeTube + Tabs](https://github.com/davidmoseler/FreeTubePlusTabs).
-
 ### What changed?
 
+- [Tabs](src/renderer/tabs/) — manages the tab bar, navigation history and session restore.
 - [Player menu](src/renderer/components/FtShakaVideoPlayer/SilenceMenu.vue) — adds a level graph and controls for the threshold, minimum pause and speed.
 - [Audio analysis](src/renderer/helpers/silence/) — detects quiet passages locally and can jump over pre-analyzed silence.
 - [Packaging](_scripts/build-silenceskip.mjs) — builds a separate app for Linux and Windows.
 
-### SilenceSkip file map
+### Tabs and SilenceSkip file map
 
 <details>
 <summary><strong>49 files</strong> · 32 added · 17 modified</summary>
@@ -50,6 +65,7 @@ FreeTube-SilenceSkip/
 │       ├── [+] silenceskip.yml
 │       └── [+] upstream-check.yml
 ├── docs/
+│   ├── [+] tabs.svg
 │   ├── [+] silence-player.png
 │   └── [+] silence-skip.svg
 ├── src/
@@ -118,6 +134,8 @@ FreeTube-SilenceSkip/
 </details>
 
 ### Build from source
+
+Package filenames show the FreeTube version first and the SkipTabs revision second, for example `FreeTube-0.26.1-SkipTabs-16-amd64.deb`.
 
 <details>
 <summary><strong>Build on Linux or Windows, or use GitHub Actions in your fork</strong></summary>

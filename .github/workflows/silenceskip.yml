@@ -54,7 +54,7 @@ jobs:
           set -eu
           version=$(node -p "require('./package.json').version")
           cd build
-          base="FreeTube-SilenceSkip-$version"
+          base="FreeTube-${version/-skip./-SkipTabs-}"
           if [[ "$RUNNER_OS" == Linux ]]; then
             test "$(dpkg-deb -f "$base-amd64.deb" Package)" = freetube-silenceskip
             actual=$(dpkg-deb -f "$base-amd64.deb" Version)
@@ -156,7 +156,7 @@ jobs:
           cd packages
           version=0.26.1-skip.16
           tag="v$version"
-          base="FreeTube-SilenceSkip-$version"
+          base="FreeTube-${version/-skip./-SkipTabs-}"
           files=("$base-amd64.deb" "$base-x86_64.AppImage" "$base-Portable-x64.zip" SHA256SUMS)
           for file in "${files[@]}"; do
             gh attestation verify "$file" --repo "$GH_REPO" --source-digest "$GITHUB_SHA" \

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 104" width="800" height="104" font-family="Arial,sans-serif" font-size="16">
+  <title>Tabs — a video keeps playing while you search</title>
+  <rect width="800" height="104" rx="8" fill="#202329"/>
+  <g fill="#f7f8fc">
+    <text x="18" y="31" font-weight="bold">FreeTube</text>
+    <rect x="244" y="10" width="312" height="32" rx="6" fill="#30343b"/>
+    <text x="260" y="31">live jazz</text>
+    <path d="M0 52H800V104H0Z" fill="#33373f"/>
+    <path d="M8 52h238v35q0 7-7 7H15q-7 0-7-7Z" fill="#292c33"/>
+    <path d="M252 52h238v35q0 7-7 7H259q-7 0-7-7Z" fill="#191b20"/>
+    <path d="M498 52h238v35q0 7-7 7H505q-7 0-7-7Z" fill="#292c33"/>
+    <path d="M258 93h226" stroke="#ff6059" stroke-width="3"/>
+    <text x="22" y="79">♫  Evening session</text>
+    <text x="266" y="79" font-weight="bold">Search — live jazz</text>
+    <text x="512" y="79">Subscriptions</text>
+    <text x="220" y="79">×</text><text x="464" y="79">×</text><text x="710" y="79">×</text>
+    <text x="752" y="82" font-size="27">+</text>
+  </g>
+</svg>
