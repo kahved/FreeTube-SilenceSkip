@@ -48,7 +48,7 @@ When watch and search history are both enabled, the app saves open page addresse
 ### Tabs and SilenceSkip file map
 
 <details>
-<summary><strong>49 files</strong> · 32 added · 17 modified</summary>
+<summary><strong>51 files</strong> · 33 added · 18 modified</summary>
 
 Compared with [FreeTube at `3aa69f1`](https://github.com/FreeTubeApp/FreeTube/tree/3aa69f164441bb432d7410b0e27b81e2119bb0ac). Unchanged files are omitted.
 
@@ -109,6 +109,8 @@ FreeTube-SilenceSkip/
 │       │   ├── [+] workspace.js
 │       │   └── [+] Workspace.vue
 │       ├── views/
+│       │   ├── Settings/
+│       │   │   └── [M] Settings.vue
 │       │   ├── Watch/
 │       │   │   └── [M] Watch.js
 │       │   └── About/
@@ -135,7 +137,7 @@ FreeTube-SilenceSkip/
 
 ### Build from source
 
-Package filenames show the FreeTube version first and the SkipTabs revision second, for example `FreeTube-0.26.1-SkipTabs-16-amd64.deb`.
+Package filenames show the FreeTube version first and the SkipTabs revision second, for example `FreeTube-0.26.1-SkipTabs-18-amd64.deb`.
 
 <details>
 <summary><strong>Build on Linux or Windows, or use GitHub Actions in your fork</strong></summary>

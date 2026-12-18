@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish verified v0.26.1-skip.17 packages
+        description: Publish verified v0.26.1-skip.18 packages
         type: boolean
         default: false
 
@@ -135,7 +135,9 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip-Tabs' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && inputs.publish
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && github.event.before == '7a8a9399ff6fc54a972171919db9a8ae04119e63' &&
+        github.event.head_commit.message == 'Release FreeTube 0.26.1 - SkipTabs 18'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -154,7 +156,7 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
-          version=0.26.1-skip.17
+          version=0.26.1-skip.18
           tag="v$version"
           base="FreeTube-${version/-skip./-SkipTabs-}"
           files=("$base-amd64.deb" "$base-x86_64.AppImage" "$base-Portable-x64.zip" SHA256SUMS)
@@ -164,17 +166,14 @@ jobs:
           done
           url="$GITHUB_SERVER_URL/$GH_REPO"
           cat > notes.md <<EOF
-          **Tabs now sit flush against the toolbar and stay in place as you scroll.**
+          **Settings search now stays below the tabs, including while scrolling.**
 
-          ### Tabs
-          - The active tab has a colored underline. Fixed widths keep neighboring tabs steady when switching pages.
-          - The **+** button sits next to the last tab and stays visible when the strip overflows. The close button uses a subtle hover effect.
-          - The [guide]($url/blob/$GITHUB_SHA/README.md#tabs-experimental) now starts with a tab illustration and keyboard shortcuts.
+          ### Tabs and Settings
+          - The tab strip is 50% taller and runs from the sidebar to the opposite edge. Thin dividers separate adjacent tabs.
+          - The Settings sidebar and section links account for the taller strip. Focusing search in a narrow window also respects the tab bar.
 
-          ### Packages and updates
-          - Filenames now show both versions, **FreeTube 0.26.1** and **SkipTabs 17**. The app checks the renamed repository for updates.
-          - Debian builds have increasing revisions so package managers can distinguish builds of the same version. The package ID and profile location are unchanged.
-          - SilenceSkip remains available from the waveform button in the player.
+          ### FreeTube sync
+          Includes 17 upstream commits through [3aa69f1](https://github.com/FreeTubeApp/FreeTube/commit/3aa69f164441bb432d7410b0e27b81e2119bb0ac), including player and YouTube API updates.
 
           ### Downloads
           Choose one file under **Assets**. This independent fork installs separately from FreeTube.
@@ -186,7 +185,7 @@ jobs:
           ### Verification
           Both Windows and Linux builds must pass test linting and the automated test suite before packaging. GitHub Actions verifies the build provenance of each package and **SHA256SUMS** before publication.
 
-          [Changes since skip.16]($url/compare/v0.26.1-skip.16...$tag) · [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
+          [Changes since skip.17]($url/compare/v0.26.1-skip.17...$tag) · [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
           EOF
           {
             echo
@@ -198,7 +197,7 @@ jobs:
               printf '| `%s` | `%s` |\n' "$file" "$hash"
             done < SHA256SUMS
           } >> notes.md
-          gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FreeTube 0.26.1 - SkipTabs 17" --notes-file notes.md --draft
+          gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FreeTube 0.26.1 - SkipTabs 18" --notes-file notes.md --draft
           gh release edit "$tag" --draft=false
           gh release view "$tag" --json assets,isDraft,body,url > published.json
           python3 - "${files[@]}" <<'PY'

@@ -446,7 +446,7 @@ function clearSearch() {
     searchInput.focus({ preventScroll: isDesktop })
     if (!isDesktop) {
       const searchTop = searchInput.getBoundingClientRect().top
-      const navigationBottom = document.querySelector('.topNav')?.getBoundingClientRect().bottom
+      const navigationBottom = (document.querySelector('.tabDock') ?? document.querySelector('.topNav'))?.getBoundingClientRect().bottom
       if (navigationBottom !== undefined && searchTop < navigationBottom) {
         window.scrollBy(0, searchTop - navigationBottom - 10)
       }
