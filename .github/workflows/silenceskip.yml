@@ -135,9 +135,7 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip-Tabs' && github.ref == 'refs/heads/main' &&
-      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
-       (github.event_name == 'push' && github.event.before == '6aa4ededfc7ed9b31612b26c71d6ce01439d25dc' &&
-        github.event.head_commit.message == 'Release FreeTube 0.26.1 - SkipTabs 17'))
+      github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-24.04
     permissions:
       contents: write
