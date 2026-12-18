@@ -1,4 +1,5 @@
 .tabDock {
+  contain: inline-size;
   display: flex;
   position: sticky;
   inset-block-start: 60px;
