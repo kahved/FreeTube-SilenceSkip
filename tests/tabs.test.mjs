@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { current, internalPath, limit, makeTab, move, restore, visit } from '../src/renderer/tabs/session.js'
+import { current, internalPath, limit, makeTab, move, restore, videoLabel, visit } from '../src/renderer/tabs/session.js'
 
 test('two tabs at the same URL have independent navigation and scroll positions', () => {
   const one = makeTab('/watch/1')
@@ -63,4 +63,13 @@ test('reject malformed sessions, external links and excessive tab counts', () =>
   const { tabs } = restore(JSON.stringify({ pages }), () => true)
   assert.equal(tabs.length, limit)
   assert.equal(current(tabs[0]).time, 0)
+})
+
+test('video tabs never display an opaque ID or raw link while loading', () => {
+  const path = '/watch/MgJkyCDs6-w?timestamp=10'
+  for (const text of ['', '  ', 'MgJkyCDs6-w', 'https://youtu.be/MgJkyCDs6-w']) {
+    assert.equal(videoLabel(path, text, 'Video'), 'Video')
+  }
+  assert.equal(videoLabel(path, '  Real   title ', 'Video'), 'Real title')
+  assert.equal(videoLabel('/trending', '', 'Video'), null)
 })

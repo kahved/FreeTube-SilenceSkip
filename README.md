@@ -28,7 +28,7 @@ When watch and search history are both enabled, the app saves open page addresse
 ### SilenceSkip file map
 
 <details>
-<summary><strong>48 files</strong> · 32 added · 16 modified</summary>
+<summary><strong>49 files</strong> · 32 added · 17 modified</summary>
 
 Compared with [FreeTube at `82a9278`](https://github.com/FreeTubeApp/FreeTube/tree/82a9278b767dfda132dfabc18c6640fa461707f6). Unchanged files are omitted.
 
@@ -62,6 +62,8 @@ FreeTube-SilenceSkip/
 │       │       ├── [+] SilenceMenu.css
 │       │       └── [+] SilenceMenu.vue
 │       ├── helpers/
+│       │   ├── api/
+│       │   │   └── [M] local.js
 │       │   ├── player/
 │       │   │   └── [M] utils.js
 │       │   └── silence/

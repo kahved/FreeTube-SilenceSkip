@@ -3,7 +3,7 @@ import { createMemoryHistory, createRouter, useRouter } from 'vue-router'
 import store from '../store/index'
 import { translateWindowTitle } from '../helpers/strings'
 import { showToast } from '../helpers/utils'
-import { current, idleMs, internalPath, limit, makeTab, move, restore, visit } from './session'
+import { current, idleMs, internalPath, limit, makeTab, move, restore, videoLabel, visit } from './session'
 import { tabHistory } from './navigation'
 
 const sessionKey = 'ft.openTabs.v1'
@@ -19,6 +19,8 @@ export function useWorkspace(tr) {
   const active = computed(() => tabs.find(t => t.id === selected.value))
   const mounted = computed(() => tabs.filter(t => t.router).sort((a, b) => a.id.localeCompare(b.id)))
   const closed = []
+  // Capture the visible card title before navigating away from the feed.
+  let hint
   const timers = new Map()
   const remember = computed(() => store.getters.getRememberHistory && store.getters.getRememberSearchHistory)
   const saveWindow = initial === home || initial === '/'
@@ -73,7 +75,12 @@ export function useWorkspace(tr) {
   }
 
   function label(tab) {
-    const page = current(tab)
+    return pageLabel(current(tab))
+  }
+
+  function pageLabel(page) {
+    const video = videoLabel(page.path, page.title, 'Video')
+    if (video) return video
     if (page.title) return page.title
     const translated = translateWindowTitle(shell.resolve(page.path).meta.title)
     if (translated) return translated
@@ -89,7 +96,7 @@ export function useWorkspace(tr) {
     const tab = active.value
     if (!tab) return
     tabHistory.value = tab.pages.map((page, i) => ({
-      value: i - tab.index, label: page.title || page.path, active: i === tab.index
+      value: i - tab.index, label: pageLabel(page), active: i === tab.index
     })).reverse()
   }
 
@@ -97,10 +104,10 @@ export function useWorkspace(tr) {
     if (tab !== active.value) return
     const page = current(tab)
     const y = page.y
-    const firstTitle = page.title || label(tab)
+    const firstTitle = label(tab)
     if (shell.currentRoute.value.fullPath !== page.path) await shell.replace(page.path)
     if (active.value !== tab || page !== current(tab)) return
-    store.commit('setAppTitle', firstTitle)
+    store.commit('setAppTitle', page.title ? label(tab) : firstTitle)
     updateHistory()
     scheduleSave()
     await nextTick()
@@ -146,7 +153,12 @@ export function useWorkspace(tr) {
       if (tab.destination != null) {
         tab.index = tab.destination
       } else {
+        const previous = current(tab)
         visit(tab, to.fullPath, replacing)
+        if (to.path.startsWith('/watch/') && !current(tab).title) {
+          const sameVideo = previous.path.split('?')[0] === to.path
+          current(tab).title = sameVideo ? previous.title : hintedTitle(to.path)
+        }
       }
       replacing = false
       tab.resume = false
@@ -244,7 +256,7 @@ export function useWorkspace(tr) {
       return
     }
     if (!valid(path)) return
-    tabs.push(existing ?? makeTab(path, title))
+    tabs.push(existing ?? makeTab(path, title || hintedTitle(path)))
     if (!background) await select(tabs.at(-1))
     scheduleSave()
   }
@@ -309,20 +321,31 @@ export function useWorkspace(tr) {
     queue(() => command(event.detail))
   }
 
+  function hintedTitle(path) {
+    if (hint?.path === path.split('?')[0] && performance.now() < hint.expires) return hint.title
+    return ''
+  }
+
   function click(event) {
     if (event.button === 3 || event.button === 4) {
       event.preventDefault()
       run('go', active.value, { offset: event.button === 3 ? -1 : 1 })
       return
     }
-    if (event.button !== 1 && !(event.button === 0 && (event.ctrlKey || event.metaKey))) return
     const anchor = event.target.closest('a[href]')
     if (!anchor || anchor.href.split('#')[0] !== location.href.split('#')[0]) return
     const path = anchor.hash.slice(1)
+    if (!internalPath(path)) return
+    const card = anchor.closest('.ft-list-video')
+    const title = (card?.querySelector('.h3Title')?.textContent || anchor.textContent || anchor.title || '').trim()
+    if (path.startsWith('/watch/')) {
+      hint = { path: path.split('?')[0], title: videoLabel(path, title, ''), expires: performance.now() + 30000 }
+    }
+    if (event.button !== 1 && !(event.button === 0 && (event.ctrlKey || event.metaKey))) return
     if (!valid(path)) return
     event.preventDefault()
     event.stopPropagation()
-    run('open', null, { path, background: !event.shiftKey, title: anchor.textContent.trim().slice(0, 100) })
+    run('open', null, { path, background: !event.shiftKey, title })
   }
 
   function shortcut(event) {
@@ -354,7 +377,7 @@ export function useWorkspace(tr) {
     }
   }
 
-  const listeners = { 'ft-tab-command': external, click, auxclick: click, keydown: shortcut, pagehide: persist }
+  const listeners = { 'ft-tab-command': external, click, contextmenu: click, auxclick: click, keydown: shortcut, pagehide: persist }
   const scroll = shell.options.scrollBehavior
   let unsubscribe
   onMounted(() => {
@@ -388,7 +411,7 @@ export function useWorkspace(tr) {
     persist()
   }, { immediate: true })
   watch(() => store.getters.getAppTitle, title => {
-    if (active.value && title) {
+    if (active.value && title && !current(active.value).path.startsWith('/watch/')) {
       current(active.value).title = title
       updateHistory()
     }

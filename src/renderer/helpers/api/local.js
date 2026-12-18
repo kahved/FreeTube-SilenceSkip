@@ -739,6 +739,18 @@ export async function getLocalVideoInfo(id) {
 
   const cpn = Utils.generateRandomString(16)
 
+  // YouTube sometimes embeds a browse page in place of watch-next metadata.
+  // Retry that payload once. A second browse response must not abort playback.
+  if (nextResponse?.data?.contents?.twoColumnBrowseResultsRenderer) {
+    try {
+      nextResponse = await htmlExtracts.session.actions.execute('/next', createWatchNextRequestBody(id))
+    } catch (error) {
+      console.warn('Watch metadata unavailable', error)
+      nextResponse = undefined
+    }
+    if (nextResponse?.data?.contents?.twoColumnBrowseResultsRenderer) nextResponse = undefined
+  }
+
   const info = new YT.VideoInfo([playerResponse, nextResponse], htmlExtracts.session.actions, cpn)
 
   // Some time would be used for parsing and maybe additional requests so end time should be calculated sooner to reduce actual waiting time

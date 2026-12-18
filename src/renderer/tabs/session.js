@@ -57,3 +57,10 @@ export function restore(raw, valid) {
     return { tabs: [] }
   }
 }
+
+export function videoLabel(path, title, fallback) {
+  const id = path.match(/^\/watch\/([^?#/]+)/)?.[1]
+  if (!id) return null
+  const text = title?.replaceAll(/\s+/g, ' ').trim()
+  return text && text !== id && !/^https?:\/\//i.test(text) ? text : fallback
+}
