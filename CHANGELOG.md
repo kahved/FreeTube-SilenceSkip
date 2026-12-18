@@ -1,5 +1,12 @@
 # SilenceSkip changelog
 
+## 0.26.1-skip.16
+
+- Add experimental tabs with independent history, playback handoff, lazy loading and local session restoration.
+- Keep the tab strip scrollable on narrow windows and suspend idle pages after 15 minutes.
+- Enable Skip silence for new profiles, move the switch above the graph and dim inactive controls.
+- Document local and fork builds and add the build:silenceskip script.
+
 ## 0.26.1-skip.15
 
 - Optionally mute accelerated pauses while preserving the player's volume and manual mute state.

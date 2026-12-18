@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish verified v0.26.1-skip.15 packages
+        description: Publish verified v0.26.1-skip.16 packages
         type: boolean
         default: false
 
@@ -130,7 +130,9 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && inputs.publish
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && github.event.before == '3159ffe1981f8022d7658278ae66055f0b73309c' &&
+        github.event.head_commit.message == 'Publish FreeTube SilenceSkip v0.26.1-skip.16'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -149,7 +151,7 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
-          version=0.26.1-skip.15
+          version=0.26.1-skip.16
           tag="v$version"
           base="FreeTube-SilenceSkip-$version"
           files=("$base-amd64.deb" "$base-x86_64.AppImage" "$base-Portable-x64.zip" SHA256SUMS)
@@ -159,18 +161,20 @@ jobs:
           done
           url="$GITHUB_SERVER_URL/$GH_REPO"
           cat > notes.md <<EOF
-          **See how much time you save, adapt the silence threshold to each video, and optionally mute fast-forwarded pauses.**
+          **Open a video in one tab and keep browsing in another.** Middle-click or Ctrl-click an internal link to open it in the background.
 
-          Open the **waveform icon** in the player toolbar to manage **Skip silence**. It starts on for new profiles.
+          ### Tabs (experimental)
+          - Drag tabs to reorder them. Right-click to duplicate, reload, or close several tabs. Each tab has its own back and forward history.
+          - Use **Ctrl+T** to open, **Ctrl+W** to close, **Ctrl+Shift+T** to reopen, and **Ctrl+Tab** to switch tabs.
+          - Searching or browsing a channel lets playback continue. Switching to another video pauses the previous one. Returning resumes it only if the app paused it.
+          - Open up to 20 tabs. Background pages load on first selection. Inactive pages without playback unload after 15 minutes and reload when selected.
+          - With watch and search history enabled, open page addresses, scroll positions and playback positions are stored locally for the next launch.
 
-          ### What's new
-          - **Mute during speed-up** silences audio only while SilenceSkip speeds up a pause. It starts off. Your volume stays unchanged, and a player you muted yourself stays muted.
-          - **Auto threshold** (experimental) adapts to the audio as you listen. Switch it off to return to your manual threshold.
-          - **Time saved** shows estimates for the current playback and your lifetime total on this device.
-          - **Player controls** have a redesigned waveform icon and switches you can toggle anywhere on the row. **Jump ahead** and **Mute during speed-up** share a row when space allows.
+          ### SilenceSkip
+          **Skip silence** starts on for new profiles. Existing preferences are preserved. The switch now sits above the graph, and turning it off dims and disables the controls below it. **Mute during speed-up** remains optional and works independently of **Jump ahead**.
 
-          ### How jumping works
-          **Jump ahead** still skips directly over pauses identified in advance. Preview and jumping depend on the available audio segments. When preview is unavailable, live detection can still speed up quiet passages.
+          ### Building from source
+          The [build guide]($url/blob/$GITHUB_SHA/README.md#build-from-source) covers the new **pnpm run build:silenceskip** command and manual builds in your own fork.
 
           ### Downloads
           Choose one file under **Assets**. This independent fork installs separately from FreeTube.
@@ -180,9 +184,9 @@ jobs:
           - **Linux x86_64** — make the **.AppImage** executable and run it.
 
           ### Verification
-          Both Windows and Linux builds must pass test linting and all 35 automated tests before packaging. GitHub Actions verifies the build provenance of each package and **SHA256SUMS** before publication.
+          Both Windows and Linux builds must pass test linting and all 40 automated tests before packaging. GitHub Actions verifies the build provenance of each package and **SHA256SUMS** before publication.
 
-          [Changes since skip.14]($url/compare/v0.26.1-skip.14...$tag) · [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
+          [Changes since skip.15]($url/compare/v0.26.1-skip.15...$tag) · [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
           EOF
           {
             echo

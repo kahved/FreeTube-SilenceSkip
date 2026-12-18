@@ -11,7 +11,7 @@ This independent FreeTube fork speeds up quiet pauses and restores your chosen s
 
 **Skip silence** is on by default for new profiles. Open the **waveform button** in the player toolbar to turn it off or adjust the settings. **Mute during speed-up** is optional and starts off. The panel shows estimated time saved for this playback and across sessions. Turn on **Auto threshold** to adapt to the audio, or leave it off for manual control.
 
-### Tabs (experimental, on main)
+### Tabs (experimental)
 
 Use **Ctrl+T** to open a tab, **Ctrl+W** to close it and **Ctrl+Shift+T** to reopen it. Use **Ctrl+Tab** or **Ctrl+Shift+Tab** to cycle. On macOS use Command for the letter shortcuts. Middle-click or Ctrl-click an internal link to open it in the background. Drag to reorder or right-click a tab for more actions.
 
@@ -122,7 +122,7 @@ git clone https://github.com/kahved/FreeTube-SilenceSkip.git
 cd FreeTube-SilenceSkip
 ```
 
-Stay on `main` for the latest changes. To build a specific release, run `git switch --detach v0.26.1-skip.15` (replace the tag as needed) before installing dependencies.
+Stay on `main` for the latest changes. To build a specific release, run `git switch --detach v0.26.1-skip.16` (replace the tag as needed) before installing dependencies.
 
 ```sh
 pnpm install --frozen-lockfile
