@@ -123,7 +123,7 @@ jobs:
           {
             echo '## FreeTube SilenceSkip + Tabs · verified build provenance'
             echo "[Source commit $GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)"
-            echo "[Changes from upstream]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/82a9278b767dfda132dfabc18c6640fa461707f6...$GITHUB_SHA) · [Signed record]($RECORD)"
+            echo "[Changes from upstream]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/3aa69f164441bb432d7410b0e27b81e2119bb0ac...$GITHUB_SHA) · [Signed record]($RECORD)"
             echo
             echo 'Package SHA-256 values'
             echo '```'
