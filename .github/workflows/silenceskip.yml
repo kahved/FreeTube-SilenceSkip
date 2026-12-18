@@ -18,7 +18,7 @@ jobs:
   build:
     if: >-
       github.ref == 'refs/heads/main' &&
-      (github.repository == 'kahved/FreeTube-SilenceSkip' ||
+      (github.repository == 'kahved/FreeTube-SilenceSkip-Tabs' ||
        (github.event_name == 'workflow_dispatch' && !inputs.publish))
     permissions:
       contents: read
@@ -75,7 +75,7 @@ jobs:
             build/*.sha256
 
   provenance:
-    if: github.repository == 'kahved/FreeTube-SilenceSkip'
+    if: github.repository == 'kahved/FreeTube-SilenceSkip-Tabs'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -121,7 +121,7 @@ jobs:
               --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/silenceskip.yml"
           done
           {
-            echo '## FreeTube SilenceSkip · verified build provenance'
+            echo '## FreeTube SilenceSkip + Tabs · verified build provenance'
             echo "[Source commit $GITHUB_SHA]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)"
             echo "[Changes from upstream]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/82a9278b767dfda132dfabc18c6640fa461707f6...$GITHUB_SHA) · [Signed record]($RECORD)"
             echo
@@ -134,7 +134,7 @@ jobs:
   publish:
     needs: provenance
     if: >-
-      github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main' &&
+      github.repository == 'kahved/FreeTube-SilenceSkip-Tabs' && github.ref == 'refs/heads/main' &&
       github.event_name == 'workflow_dispatch' && inputs.publish
     runs-on: ubuntu-24.04
     permissions:
@@ -201,7 +201,7 @@ jobs:
               printf '| `%s` | `%s` |\n' "$file" "$hash"
             done < SHA256SUMS
           } >> notes.md
-          gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FreeTube SilenceSkip $version" --notes-file notes.md --draft
+          gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FreeTube SilenceSkip + Tabs $version" --notes-file notes.md --draft
           gh release edit "$tag" --draft=false
           gh release view "$tag" --json assets,isDraft,body,url > published.json
           python3 - "${files[@]}" <<'PY'

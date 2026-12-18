@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   check:
-    if: github.repository == 'kahved/FreeTube-SilenceSkip' && github.ref == 'refs/heads/main'
+    if: github.repository == 'kahved/FreeTube-SilenceSkip-Tabs' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

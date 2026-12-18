@@ -3,7 +3,7 @@
 > [!NOTE]
 > **AI-assisted development** — [kahved](https://github.com/kahved) maintains this fork. OpenAI’s ChatGPT and Codex generated and revised substantial parts of the SilenceSkip and Tabs code, tests, and build workflows. This disclosure covers the changes made in this fork.
 
-[Download](https://github.com/kahved/FreeTube-SilenceSkip/releases/latest) · [All code changes](https://github.com/kahved/FreeTube-SilenceSkip/compare/82a9278b767dfda132dfabc18c6640fa461707f6...main) · [Build from source](#build-from-source) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip/actions/workflows/silenceskip.yml) · [Verify downloads](SECURITY.md#verify-a-candidate)
+[Download](https://github.com/kahved/FreeTube-SilenceSkip-Tabs/releases/latest) · [All code changes](https://github.com/kahved/FreeTube-SilenceSkip-Tabs/compare/82a9278b767dfda132dfabc18c6640fa461707f6...main) · [Build from source](#build-from-source) · [Builds](https://github.com/kahved/FreeTube-SilenceSkip-Tabs/actions/workflows/silenceskip.yml) · [Verify downloads](SECURITY.md#verify-a-candidate)
 
 This independent FreeTube fork adds two features:
 
@@ -125,8 +125,8 @@ FreeTube-SilenceSkip/
 Use Git, Node.js 24.23.0 and pnpm 11.29.1 on an x64 machine to match [the build workflow](.github/workflows/silenceskip.yml).
 
 ```sh
-git clone https://github.com/kahved/FreeTube-SilenceSkip.git
-cd FreeTube-SilenceSkip
+git clone https://github.com/kahved/FreeTube-SilenceSkip-Tabs.git
+cd FreeTube-SilenceSkip-Tabs
 ```
 
 Stay on `main` for the latest changes. To build a specific release, run `git switch --detach v0.26.1-skip.16` (replace the tag as needed) before installing dependencies.

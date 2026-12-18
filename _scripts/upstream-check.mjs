@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-const fork = 'kahved/FreeTube-SilenceSkip'
+const fork = 'kahved/FreeTube-SilenceSkip-Tabs'
 const upstream = 'FreeTubeApp/FreeTube'
 const releases = 'https://github.com/' + upstream + '/releases/tag/'
 

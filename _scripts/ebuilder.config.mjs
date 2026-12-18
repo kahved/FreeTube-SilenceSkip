@@ -44,6 +44,7 @@ export default {
   linux: {
     executableName: 'freetube-silenceskip',
     syncDesktopName: true,
+    desktop: { entry: { Name: packageDetails.displayName } },
     category: 'AudioVideo;Video;Player;Feed;Network',
     icon: '_icons/icon.svg',
     target: ['deb', 'zip', '7z', 'rpm', 'AppImage', 'pacman'], // 'flatpak'],

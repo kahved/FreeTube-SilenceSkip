@@ -1,5 +1,5 @@
-export const downloads = 'https://github.com/kahved/FreeTube-SilenceSkip/releases'
-export const releasesApi = 'https://api.github.com/repos/kahved/FreeTube-SilenceSkip/releases/latest'
+export const downloads = 'https://github.com/kahved/FreeTube-SilenceSkip-Tabs/releases'
+export const releasesApi = 'https://api.github.com/repos/kahved/FreeTube-SilenceSkip-Tabs/releases/latest'
 
 // This distribution uses vX.Y.Z-skip.N. Ignore unrelated tags.
 export function newerSkipRelease(tag, installed) {

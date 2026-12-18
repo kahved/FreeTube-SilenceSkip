@@ -1,6 +1,7 @@
 {
   "name": "freetube-silenceskip",
   "productName": "FreeTube SilenceSkip",
+  "displayName": "FreeTube SilenceSkip + Tabs",
   "desktopName": "freetube-silenceskip.desktop",
   "description": "An independent FreeTube fork with SilenceSkip and tabbed browsing",
   "version": "0.26.1-skip.16",
@@ -12,13 +13,13 @@
     "email": "noreply@example.com",
     "url": "https://github.com/FreeTubeApp/FreeTube"
   },
-  "homepage": "https://github.com/kahved/FreeTube-SilenceSkip",
+  "homepage": "https://github.com/kahved/FreeTube-SilenceSkip-Tabs",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kahved/FreeTube-SilenceSkip.git"
+    "url": "git+https://github.com/kahved/FreeTube-SilenceSkip-Tabs.git"
   },
   "bugs": {
-    "url": "https://github.com/kahved/FreeTube-SilenceSkip/issues"
+    "url": "https://github.com/kahved/FreeTube-SilenceSkip-Tabs/issues"
   },
   "scripts": {
     "build:silenceskip": "pnpm run pack && node _scripts/build-silenceskip.mjs",

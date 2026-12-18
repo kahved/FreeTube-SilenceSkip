@@ -67,7 +67,7 @@ const chunks = computed(() => [
   {
     icon: ['fas', 'file-download'],
     title: t('About.Downloads / Changelog'),
-    content: `<a href="https://github.com/kahved/FreeTube-SilenceSkip/releases">${t('About.GitHub releases')}</a>`,
+    content: `<a href="https://github.com/kahved/FreeTube-SilenceSkip-Tabs/releases">${t('About.GitHub releases')}</a>`,
   },
   {
     icon: ['fas', 'question-circle'],

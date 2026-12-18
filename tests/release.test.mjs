@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import { newerSkipRelease, downloads, releasesApi } from '../src/renderer/helpers/silence/releases.js'
 
 test('update checks and downloads stay on the fork', () => {
-  assert.equal(downloads, 'https://github.com/kahved/FreeTube-SilenceSkip/releases')
-  assert.equal(releasesApi, 'https://api.github.com/repos/kahved/FreeTube-SilenceSkip/releases/latest')
+  assert.equal(downloads, 'https://github.com/kahved/FreeTube-SilenceSkip-Tabs/releases')
+  assert.equal(releasesApi, 'https://api.github.com/repos/kahved/FreeTube-SilenceSkip-Tabs/releases/latest')
 })
 
 test('only newer SilenceSkip releases trigger an update', () => {

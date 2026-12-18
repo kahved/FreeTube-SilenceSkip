@@ -543,9 +543,9 @@ const appTitle = computed(() => store.getters.getAppTitle)
 
 watch(appTitle, (value) => {
   if (value.length > 0) {
-    document.title = `${value} - ${packageDetails.productName}`
+    document.title = `${value} - ${packageDetails.displayName}`
   } else {
-    document.title = packageDetails.productName
+    document.title = packageDetails.displayName
   }
 })
 
