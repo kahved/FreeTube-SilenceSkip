@@ -22,7 +22,7 @@ Use only packages from a successful **SilenceSkip verification** run on the main
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS
 # Set COMMIT to the full source SHA shown in the chosen build summary.
-gh attestation verify ./FreeTube-0.26.1-SkipTabs-16-x86_64.AppImage --source-digest "${COMMIT:?Set COMMIT first}" --source-ref refs/heads/main --repo kahved/FreeTube-SilenceSkip-Tabs --signer-workflow kahved/FreeTube-SilenceSkip-Tabs/.github/workflows/silenceskip.yml
+gh attestation verify ./FreeTube-0.26.1-SkipTabs-17-x86_64.AppImage --source-digest "${COMMIT:?Set COMMIT first}" --source-ref refs/heads/main --repo kahved/FreeTube-SilenceSkip-Tabs --signer-workflow kahved/FreeTube-SilenceSkip-Tabs/.github/workflows/silenceskip.yml
 ```
 
 On Windows use `Get-FileHash -Algorithm SHA256` with the executable path and compare against the matching line in SHA256SUMS. Use the same gh command with the executable path. A matching checksum alone does not authenticate a publisher. GitHub provenance binds files to a workflow. It does not certify safety or replace Windows code signing. Local builds do not carry the workflow attestation.

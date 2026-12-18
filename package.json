@@ -4,7 +4,7 @@
   "displayName": "FreeTube SilenceSkip + Tabs",
   "desktopName": "freetube-silenceskip.desktop",
   "description": "An independent FreeTube fork with SilenceSkip and tabbed browsing",
-  "version": "0.26.1-skip.16",
+  "version": "0.26.1-skip.17",
   "license": "AGPL-3.0-or-later",
   "main": "./dist/main.js",
   "private": true,

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish verified v0.26.1-skip.16 packages
+        description: Publish verified v0.26.1-skip.17 packages
         type: boolean
         default: false
 
@@ -135,7 +135,9 @@ jobs:
     needs: provenance
     if: >-
       github.repository == 'kahved/FreeTube-SilenceSkip-Tabs' && github.ref == 'refs/heads/main' &&
-      github.event_name == 'workflow_dispatch' && inputs.publish
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name == 'push' && github.event.before == '6aa4ededfc7ed9b31612b26c71d6ce01439d25dc' &&
+        github.event.head_commit.message == 'Release FreeTube 0.26.1 - SkipTabs 17'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -154,7 +156,7 @@ jobs:
         run: |
           set -euo pipefail
           cd packages
-          version=0.26.1-skip.16
+          version=0.26.1-skip.17
           tag="v$version"
           base="FreeTube-${version/-skip./-SkipTabs-}"
           files=("$base-amd64.deb" "$base-x86_64.AppImage" "$base-Portable-x64.zip" SHA256SUMS)
@@ -164,20 +166,17 @@ jobs:
           done
           url="$GITHUB_SERVER_URL/$GH_REPO"
           cat > notes.md <<EOF
-          **Open a video in one tab and keep browsing in another.** Middle-click or Ctrl-click an internal link to open it in the background.
+          **Tabs now sit flush against the toolbar and stay in place as you scroll.**
 
-          ### Tabs (experimental)
-          - Drag tabs to reorder them. Right-click to duplicate, reload, or close several tabs. Each tab has its own back and forward history.
-          - Use **Ctrl+T** to open, **Ctrl+W** to close, **Ctrl+Shift+T** to reopen, and **Ctrl+Tab** to switch tabs.
-          - Searching or browsing a channel lets playback continue. Switching to another video pauses the previous one. Returning resumes it only if the app paused it.
-          - Open up to 20 tabs. Background pages load on first selection. Inactive pages without playback unload after 15 minutes and reload when selected.
-          - With watch and search history enabled, open page addresses, scroll positions and playback positions are stored locally for the next launch.
+          ### Tabs
+          - The active tab has a colored underline. Fixed widths keep neighboring tabs steady when switching pages.
+          - The **+** button sits next to the last tab and stays visible when the strip overflows. The close button uses a subtle hover effect.
+          - The [guide]($url/blob/$GITHUB_SHA/README.md#tabs-experimental) now starts with a tab illustration and keyboard shortcuts.
 
-          ### SilenceSkip
-          **Skip silence** starts on for new profiles. Existing preferences are preserved. The switch now sits above the graph, and turning it off dims and disables the controls below it. **Mute during speed-up** remains optional and works independently of **Jump ahead**.
-
-          ### Building from source
-          The [build guide]($url/blob/$GITHUB_SHA/README.md#build-from-source) covers the new **pnpm run build:silenceskip** command and manual builds in your own fork.
+          ### Packages and updates
+          - Filenames now show both versions, **FreeTube 0.26.1** and **SkipTabs 17**. The app checks the renamed repository for updates.
+          - Debian builds have increasing revisions so package managers can distinguish builds of the same version. The package ID and profile location are unchanged.
+          - SilenceSkip remains available from the waveform button in the player.
 
           ### Downloads
           Choose one file under **Assets**. This independent fork installs separately from FreeTube.
@@ -187,9 +186,9 @@ jobs:
           - **Linux x86_64** — make the **.AppImage** executable and run it.
 
           ### Verification
-          Both Windows and Linux builds must pass test linting and all 40 automated tests before packaging. GitHub Actions verifies the build provenance of each package and **SHA256SUMS** before publication.
+          Both Windows and Linux builds must pass test linting and the automated test suite before packaging. GitHub Actions verifies the build provenance of each package and **SHA256SUMS** before publication.
 
-          [Changes since skip.15]($url/compare/v0.26.1-skip.15...$tag) · [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
+          [Changes since skip.16]($url/compare/v0.26.1-skip.16...$tag) · [Source commit]($url/commit/$GITHUB_SHA) · [Build and provenance]($url/actions/runs/$GITHUB_RUN_ID) · [Verify downloads]($url/blob/$GITHUB_SHA/SECURITY.md#verify-a-candidate)
           EOF
           {
             echo
@@ -201,7 +200,7 @@ jobs:
               printf '| `%s` | `%s` |\n' "$file" "$hash"
             done < SHA256SUMS
           } >> notes.md
-          gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FreeTube SilenceSkip + Tabs $version" --notes-file notes.md --draft
+          gh release create "$tag" "${files[@]}" --target "$GITHUB_SHA" --title "FreeTube 0.26.1 - SkipTabs 17" --notes-file notes.md --draft
           gh release edit "$tag" --draft=false
           gh release view "$tag" --json assets,isDraft,body,url > published.json
           python3 - "${files[@]}" <<'PY'
